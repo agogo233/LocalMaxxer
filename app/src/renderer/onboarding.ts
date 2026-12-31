@@ -1,6 +1,7 @@
-import { Bench, HwReport, ModelRec, Plan, request } from './api.js';
+import { Bench, DlState, HwReport, ModelRec, Plan, request } from './api.js';
 import { clear, fmt, h, icon, logo, sleep, PC } from './dom.js';
-import { downloadPanel, variantsOf } from './downloads.js';
+import { downloadPanel, ownModels, variantsOf } from './downloads.js';
+import { createImport } from './importer.js';
 import { setupPin } from './lock.js';
 import { imageKind, imageSize, startImageDownload } from './images.js';
 import { setThemePref, effectiveTheme } from './theme.js';
@@ -310,9 +311,25 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
     };
     render();
     requestAnimationFrame(() => list.querySelector('.onb-tier.mine')?.scrollIntoView({ block: 'start' }));
+    const impRow = (s: DlState): HTMLElement => {
+      const i = s.info;
+      return h('div', { class: 'card onb-imp-row' },
+        h('span', null, i?.name ?? s.model),
+        h('span', { class: 'tier-ver' }, bitsOf(s.variant) ? `${bitsOf(s.variant)}-bit` : s.label));
+    };
+    const importer = createImport({
+      row: impRow,
+      done: (model) => {
+        modelId = model;
+        pick = [model, null];
+        store.save('model', model);
+        show('lock');
+      },
+    });
     body.append(
       h('div', { class: 'panel-head' }, h('h2', null, t("Choose a model")), h('p', { class: 'sub' }, `We picked the best fit for ${fmt(ram)} GB of RAM. You can add or switch models any time in Settings.`)),
       list,
+      importer,
       h('div', { class: 'actions' },
         h('button', { class: 'btn btn-ghost', onclick: () => show('theme') }, t("Back")),
         h('button', { class: 'btn btn-primary', onclick: () => {
@@ -397,7 +414,10 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
   }
 
   function ready() {
-    const m = plan?.models.find((x) => x.id === modelId) ?? null;
+    const st0 = modelId ? variantsOf(modelId)[0] : null;
+    const m = plan?.models.find((x) => x.id === modelId)
+      ?? ownModels().find((x) => x.id === modelId)
+      ?? (st0 ? { id: modelId, name: st0.info?.name ?? modelId } as ModelRec : null);
     const vid = m ? store.load<string | null>(`variant.${m.id}`, null) : null;
     const st = m ? variantsOf(m.id).find((x) => x.variant === vid) ?? variantsOf(m.id)[0] : null;
     const have = st?.status === 'done';
