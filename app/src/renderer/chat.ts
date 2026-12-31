@@ -4,7 +4,7 @@ import { makerMark } from './maker.js';
 import { FileRef, drop as dropFiles, fileChip, forModel, fromDataUrl, ingest, missing as filesMissing, prefetch } from './files.js';
 import { EngineMsg, Step, ToolHandlers, agentHistory, type TurnNote, fileOf, patchToolGroup, patchToolRow, summary as stepSummary, toolGroup, toolRow } from './agent.js';
 import { clear, fmt, h, icon, logo, pcMark, turboMark, fitRow, PC, KEY } from './dom.js';
-import { emptyCard, pixelText } from './empty.js';
+import { emptyCard } from './empty.js';
 import { running, eyesOf, chooseFolder, downloadPanel, items, modelsFolder, onDownloads, ownModels, refresh as refreshDownloads, variantsOf, watch, hasQwen4 } from './downloads.js';
 import { kindTag, kindsCard } from './brain.js';
 import { Kind, createExplore, faceOf, sharedTag, sized, ssdTag } from './explore.js';
@@ -2122,7 +2122,6 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
 
   const SECTIONS: [string, string, string][] = [
     ['you', 'user', 'Your name'],
-    ['about', 'info', 'Version & Updates'],
     ['model', 'memory', 'Model & memory'],
     ['voice', 'mic', 'Voice'],
     ['agent', 'agent', 'Tools'],
@@ -2413,7 +2412,6 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       sec('you', 'user', 'Your name',
         h('div', { class: 'card set-card' }, nameRow()),
       ),
-      sec('about', 'info', 'Version & Updates', updateRow()),
       sec('model', 'memory', 'Model & memory',
         h('div', { class: 'card set-card' },
           setRow(lm ? `${lm.name} is loaded` : loading ? 'Loading…' : 'No model loaded', lm ? `${vlabel(lm.id)} · ${ctxLabel(loadedCtx)} context${inTurbo(lm.id) && turboOf(lm.id) ? ' · Turbo on' : ''}` : 'Loads automatically when you send a message.', loadSw),
@@ -2600,65 +2598,6 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
 
   function pcItem(ic: string, title: string, sub: string) {
     return h('div', { class: 'pc-item', title: `${title} · ${sub}` }, h('span', { class: 'pc-icon' }, icon(ic, 16)), h('span', { class: 'pc-name' }, title), h('span', { class: 'pc-sub' }, sub));
-  }
-
-  let upd: import('./api.js').UpdateInfo | null = null;
-  const updNow: { stage: '' | 'check' | 'load' | 'install'; done: number; total: number; error: string } = { stage: '', done: 0, total: 0, error: '' };
-  let paintUpdate: () => void = () => undefined;
-  let ownVersion = '';
-  const install = async () => {
-    Object.assign(updNow, { stage: 'load', done: 0, total: upd?.asset?.size ?? 0, error: '' });
-    paintUpdate();
-    const err = await window.lmx.updateInstall();
-    Object.assign(updNow, { stage: err ? '' : 'install', error: err ?? '' });
-    paintUpdate();
-  };
-  function updateRow(): HTMLElement {
-    const num = h('div', { class: 'ver-num' });
-    const side = h('div', { class: 'ver-side' });
-    const fill = h('div', { class: 'ver-fill' });
-    const bar = h('div', { class: 'ver-bar', role: 'progressbar', 'aria-label': 'Update download' }, fill);
-    const notes = h('pre', { class: 'upd-notes hidden' });
-    const showNumber = () => { if (ownVersion && !num.childElementCount) num.append(pixelText(ownVersion) as unknown as Node); };
-    if (ownVersion) showNumber();
-    else void window.lmx.version().then((v) => { ownVersion = v ?? ''; showNumber(); });
-    const check = async () => {
-      Object.assign(updNow, { stage: 'check', error: '' });
-      paintUpdate();
-      upd = await window.lmx.updateCheck();
-      Object.assign(updNow, { stage: '', error: upd?.error ?? '' });
-      paintUpdate();
-    };
-    const mb = (n: number) => fmt(n / 1e6);
-    const state = (cls: string, ...kids: (Node | string)[]) => h('div', { class: `ver-state ${cls}` }, ...kids);
-    const again = () => h('button', { class: 'btn btn-sm btn-ghost ver-again', type: 'button', title: 'Check again', 'aria-label': 'Check again', onclick: () => void check() }, icon('refresh', 14));
-    paintUpdate = () => {
-      const { stage, done, total, error } = updNow;
-      const pct = total > 0 ? Math.min(100, (100 * done) / total) : 0;
-      bar.classList.toggle('on', stage === 'load' || stage === 'install');
-      bar.classList.toggle('sweep', stage === 'install' || (stage === 'load' && !done));
-      fill.style.width = stage === 'load' && done ? `${pct.toFixed(1)}%` : '';
-      const news = !!upd?.newer && !!upd.notes && !stage;
-      notes.classList.toggle('hidden', !news);
-      notes.textContent = news ? upd!.notes : '';
-      side.replaceChildren(...(
-        stage === 'load' ? [state('', total ? `${fmt(pct)}% · ${mb(done)} of ${mb(total)} MB` : 'Downloading')]
-        : stage === 'install' ? [state('new', 'Installing. LocalMaxxer restarts by itself.')]
-        : stage === 'check' ? [h('button', { class: 'btn btn-sm btn-ghost', type: 'button', disabled: true }, h('span', { class: 'spinner-xs' }), 'Checking')]
-        : error ? [state('bad', error), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => void (upd?.newer && upd.installable ? install() : check()) }, icon('refresh', 14), 'Try again')]
-        : upd?.newer && upd.asset && upd.installable ? [state('new', `Version ${upd.latest} is here`), h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => void install() }, icon('download', 14), `Update · ${mb(upd.asset.size)} MB`)]
-        : upd?.newer ? [state('new', `Version ${upd.latest} is here. ${window.lmx.platform === 'darwin' ? 'Download it and drag it to Applications to get it.' : 'Run the installer again to get it.'}`), again()]
-        : upd ? [state('ok', icon('check', 14) as unknown as Node, 'Up to date'), again()]
-        : [h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => void check() }, icon('refresh', 14), 'Check for updates')]
-      ));
-    };
-    paintUpdate();
-    return h('div', { class: 'card ver' },
-      h('div', { class: 'ver-row' },
-        h('div', { class: 'ver-logo' }, logo(46)),
-        h('div', { class: 'ver-main' }, h('div', { class: 'ver-name' }, 'LocalMaxxer'), num),
-        side),
-      notes, bar);
   }
 
   const dropParts = (home: string, v: string) => void window.lmx.download('remove', home, v).then(() => renderModels());
@@ -2925,11 +2864,6 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (!ok) toast('PC Maxxer (Voice) could not start. Is the engine running?');
   }
   window.addEventListener('lmx:pcvoice', () => void startVoicePc());
-  window.addEventListener('lmx:update-now', (e) => {
-    upd = (e as CustomEvent<import('./api.js').UpdateInfo>).detail;
-    openSettingsAt('about');
-    if (upd.asset && upd.installable && !updNow.stage) void install();
-  });
 
   async function setChatPc(v: boolean) {
     if (v) {
@@ -4640,11 +4574,6 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       renderControls();
       if (!tbMenu.classList.contains('hidden')) renderTbMenu();
       if (view === 'models') renderModels();
-      return;
-    }
-    if (m.type === 'update_progress') {
-      Object.assign(updNow, { done: Number(m.done) || 0, total: Number(m.total) || updNow.total });
-      paintUpdate();
       return;
     }
     if (m.type === 'memory') {

@@ -60,7 +60,7 @@ Rename-Item (Join-Path $stage 'electron.exe') 'LocalMaxxer.exe'
 Remove-Item (Join-Path $stage 'resources\default_app.asar') -ErrorAction SilentlyContinue
 $appDst = Join-Path $stage 'resources\app'
 New-Item -ItemType Directory -Force $appDst | Out-Null
-$appPkg = [ordered]@{ name = $pkg.name; productName = $pkg.productName; version = $pkg.version; description = $pkg.description; author = $pkg.author; license = $pkg.license; main = $pkg.main; updateRepo = $pkg.updateRepo }
+$appPkg = [ordered]@{ name = $pkg.name; productName = $pkg.productName; version = $pkg.version; description = $pkg.description; author = $pkg.author; license = $pkg.license; main = $pkg.main }
 [System.IO.File]::WriteAllText((Join-Path $appDst 'package.json'), ($appPkg | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
 foreach ($d in 'dist', 'ui', 'assets') { Copy-Item (Join-Path $Root "app\$d") (Join-Path $appDst $d) -Recurse }
 $engDst = Join-Path $stage 'resources\engine'

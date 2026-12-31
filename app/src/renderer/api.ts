@@ -130,7 +130,6 @@ export interface LmxBridge {
   unlock(pin: string): Promise<UnlockResult>;
   lockEnable(pin: string, data: Record<string, unknown>, plain: Record<string, string>): Promise<boolean>;
   lsRestore(): Promise<Record<string, string> | null>;
-  version(): Promise<string | null>;
   bookLoad(): Promise<string | null>;
   bookSave(text: string): Promise<boolean>;
   bookSaveNow(text: string): boolean;
@@ -144,8 +143,6 @@ export interface LmxBridge {
   browserNav(action: string, arg?: number | string): Promise<unknown>;
   showItem(p: string): Promise<boolean>;
   pickFiles(): Promise<Attachment[]>;
-  updateCheck(): Promise<UpdateInfo | null>;
-  updateInstall(): Promise<string | null>;
   readFiles(paths: string[]): Promise<Attachment[]>;
   filePath(f: File): string;
   mediaUrl(p: string): Promise<string | null>;
@@ -248,17 +245,6 @@ export interface Bench {
   ram: { read_gbs: number; read_gbs_1t: number; threads: number };
   gpu: { vram_bw_gbs: number; h2d_gbs: number; d2h_gbs: number; h2d_queue: string } | null;
   gpu_error: string | null;
-}
-
-export interface UpdateInfo {
-  current: string;
-  latest: string | null;
-  newer: boolean;
-  notes: string;
-  asset: { name: string; url: string; size: number } | null;
-  configured: boolean;
-  installable: boolean;
-  error?: string;
 }
 
 export interface Attachment {

@@ -91,7 +91,7 @@ app="$res/app"
 mkdir -p "$app/assets" "$res/engine"
 node -e '
   const p = require(process.argv[1]);
-  const keep = ["name", "productName", "version", "description", "author", "license", "main", "desktopName", "updateRepo"];
+  const keep = ["name", "productName", "version", "description", "author", "license", "main", "desktopName"];
   const o = {}; for (const k of keep) if (p[k] !== undefined) o[k] = p[k];
   require("fs").writeFileSync(process.argv[2], JSON.stringify(o, null, 2) + "\n");
 ' "$ROOT/app/package.json" "$app/package.json"

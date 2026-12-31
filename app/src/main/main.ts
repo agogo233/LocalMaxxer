@@ -1,6 +1,5 @@
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeImage, powerSaveBlocker, protocol, session, shell, systemPreferences } from 'electron';
 import { readAttachment } from './attach.js';
-import { UpdateInfo, checkUpdate, installUpdate, version } from './update.js';
 import * as crypto from 'node:crypto';
 import * as fsSync from 'node:fs';
 import * as fs from 'node:fs/promises';
@@ -1034,18 +1033,6 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || !Array.isArray(ids)) return false;
       for (const id of ids) if (typeof id === 'string' && BLOB_ID.test(id)) fsSync.rmSync(path.join(BLOB_DIR(), `${id}.bin`), { force: true });
       return true;
-    });
-
-    let lastUpdate: UpdateInfo | null = null;
-    ipcMain.handle('lmx:version', (e) => (fromOurUI(e.senderFrame?.url) ? version() : null));
-    ipcMain.handle('lmx:updateCheck', async (e) => {
-      if (!fromOurUI(e.senderFrame?.url)) return null;
-      lastUpdate = await checkUpdate();
-      return lastUpdate;
-    });
-    ipcMain.handle('lmx:updateInstall', async (e) => {
-      if (!fromOurUI(e.senderFrame?.url) || !lastUpdate) return 'Check for updates first.';
-      return installUpdate(lastUpdate, (done, total) => toUI({ type: 'update_progress', done, total }));
     });
 
     ipcMain.handle('lmx:pickFiles', async (e) => {

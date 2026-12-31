@@ -22,7 +22,6 @@ AppVerName=LocalMaxxer {#AppVersion}
 AppPublisher=LocalMaxxer contributors
 AppPublisherURL=https://github.com/LocalMaxxer/LocalMaxxer
 AppSupportURL=https://github.com/LocalMaxxer/LocalMaxxer/issues
-AppUpdatesURL=https://github.com/LocalMaxxer/LocalMaxxer/releases
 VersionInfoVersion={#AppVersion}
 VersionInfoCompany=LocalMaxxer contributors
 VersionInfoDescription=LocalMaxxer Setup

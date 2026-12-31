@@ -6,7 +6,6 @@ import { h, icon, logo, pcMark, themeMark } from './dom.js';
 import { overButtons } from './cover.js';
 import { playIntro } from './intro.js';
 import { lockScreen, setupPin } from './lock.js';
-import { askUpdate, inTime, showNewVersion } from './newver.js';
 import { runOnboarding } from './onboarding.js';
 import { imageName } from './images.js';
 import { initTips } from './tips.js';
@@ -136,8 +135,6 @@ async function boot(): Promise<void> {
   const shell = document.getElementById('shell')!;
   const root = h('div', { class: 'root' });
   shell.append(titlebar(), root);
-  const known = store.load<boolean>('onboarded', false) && !window.lmx.onboard && !window.lmx.demo;
-  const early = known ? askUpdate() : null;
   overButtons(true);
   const intro = playIntro(() => {
     const seen = Array.from(document.querySelectorAll('.start-inner > .logo, .start-inner > .hero-mark > .logo, .iv-empty > .logo, .lock-logo .logo, .hero-logo .logo')).map((e) => e.getBoundingClientRect());
@@ -160,9 +157,6 @@ async function boot(): Promise<void> {
   const bench = store.load<Bench | null>('bench', null);
   if (store.load<boolean>('onboarded', false) && hw && plan && !window.lmx.onboard) {
     runMain(root, { hw: demoHw(hw), bench, plan: demoPlan(plan), modelId: store.load<string | null>('model', null) }, () => start('scan'));
-    if (!window.lmx.demo) void intro.then(() => inTime(early ?? askUpdate())).then(async (u) => {
-      if (u && (await showNewVersion(u))) window.dispatchEvent(new CustomEvent('lmx:update-now', { detail: u }));
-    });
   } else {
     start('welcome');
   }
