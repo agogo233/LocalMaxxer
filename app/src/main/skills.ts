@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { t } from './i18n';
 
 const MAX_BYTES = 256 * 1024;
 const MAX_EXTRA_BYTES = 8 * 1024 * 1024;
@@ -99,24 +100,24 @@ export class Skills {
 
   async add(from: string): Promise<{ skill?: SkillInfo; error?: string }> {
     const file = path.resolve(from);
-    if (!TYPES.has(path.extname(file).toLowerCase())) return { error: 'Skills are text files. Pick a file that ends in .md' };
+    if (!TYPES.has(path.extname(file).toLowerCase())) return { error: t("Skills are text files. Pick a file that ends in .md") };
     let bytes: Buffer;
     try {
       const st = await fs.stat(file);
-      if (!st.isFile()) return { error: 'That is not a file.' };
+      if (!st.isFile()) return { error: t("That is not a file.") };
       if (st.size > MAX_BYTES) return { error: `This file is ${Math.round(st.size / 1024)} KB. A skill can be up to ${MAX_BYTES / 1024} KB.` };
       bytes = await fs.readFile(file);
     } catch {
-      return { error: 'That file could not be read.' };
+      return { error: t("That file could not be read.") };
     }
-    if (bytes.includes(0)) return { error: 'This does not look like a text file.' };
+    if (bytes.includes(0)) return { error: t("This does not look like a text file.") };
     const text = bytes.toString('utf8');
-    if (!split(text).body.trim()) return { error: 'This file is empty, so there is nothing for the AI to follow.' };
+    if (!split(text).body.trim()) return { error: t("This file is empty, so there is nothing for the AI to follow.") };
     const { name, description } = describe(file, text);
     const id = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || `skill-${Date.now().toString(36)}`;
     const dir = path.join(this.root(), id);
     const inside = path.relative(this.root(), file);
-    if (inside && !inside.startsWith('..') && !path.isAbsolute(inside)) return { error: 'This skill is already in your list.' };
+    if (inside && !inside.startsWith('..') && !path.isAbsolute(inside)) return { error: t("This skill is already in your list.") };
     const fresh = `${dir}.new`;
     try {
       await fs.rm(fresh, { recursive: true, force: true });
@@ -140,7 +141,7 @@ export class Skills {
       return { error: `The skill could not be saved: ${e instanceof Error ? e.message : String(e)}` };
     }
     const saved = await this.read(id);
-    return saved ? { skill: saved.info } : { error: 'The skill was saved but could not be opened again.' };
+    return saved ? { skill: saved.info } : { error: t("The skill was saved but could not be opened again.") };
   }
 
   async raw(id: string): Promise<string | null> {
@@ -150,7 +151,7 @@ export class Skills {
 
   async write(id: string | null, text: string): Promise<{ skill?: SkillInfo; error?: string }> {
     const body = text.replace(/\r\n/g, '\n').trim();
-    if (!split(body).body.trim()) return { error: 'The skill is empty, so there is nothing for the bot to follow.' };
+    if (!split(body).body.trim()) return { error: t("The skill is empty, so there is nothing for the bot to follow.") };
     if (Buffer.byteLength(body) > MAX_BYTES) return { error: `A skill can be up to ${MAX_BYTES / 1024} KB.` };
     const { name, description } = describe('skill.md', body);
     let to = id && /^[a-z0-9-]{1,64}$/.test(id) ? id : null;
@@ -170,7 +171,7 @@ export class Skills {
       return { error: `The skill could not be saved: ${e instanceof Error ? e.message : String(e)}` };
     }
     const saved = await this.read(to);
-    return saved ? { skill: saved.info } : { error: 'The skill was saved but could not be opened again.' };
+    return saved ? { skill: saved.info } : { error: t("The skill was saved but could not be opened again.") };
   }
 
   folder(id: string): string | null {

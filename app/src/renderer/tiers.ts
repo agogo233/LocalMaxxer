@@ -1,6 +1,7 @@
 import { PC } from './dom.js';
 import { HwReport, Plan } from './api.js';
 import { variantsOf } from './downloads.js';
+import { t } from './i18n.js';
 
 export interface HubPick {
   repo: string;
@@ -13,7 +14,7 @@ export interface HubPick {
   sees?: boolean;
 }
 
-const BOLT: HubPick = { repo: 'turintech/Nemotron-3.5-Bolt-E4B-Artemis-GGUF', version: 'turintech-Q4_K_XL', name: 'Nemotron 3.5 Bolt', maker: 'nvidia', params: 'E4B', context: 131072, size: 5059042304 + 398892032, sees: true };
+const BOLT: HubPick = { repo: 'turintech/Nemotron-3.5-Bolt-E4B-Artemis-GGUF', version: 'turintech-Q4_K_XL', name: t("Nemotron 3.5 Bolt"), maker: 'nvidia', params: 'E4B', context: 131072, size: 5059042304 + 398892032, sees: true };
 
 export interface Tier {
   ram: number;
@@ -28,14 +29,14 @@ const FREE = 'qwen4-35b-a3b-uncensored';
 const DEEP: [string, string] = ['deepseek-v4.1-flash', 'ud_iq1_s'];
 
 export function tiers(): Tier[] {
-  const lfm = variantsOf('lfm2.5-8b-a1b').find((x) => x.status === 'done')?.variant ?? 'LiquidAI-Q4_K_M';
+  const lfm = variantsOf('lfm2.5-8b-a1b').find((x) => x.status === 'done')?.variant ?? t("LiquidAI-Q4_K_M");
   return [
-    { ram: 128, title: '128 GB RAM or more', picks: [['qwen4-35b-a3b', 'q8_0'], [FREE, 'q8_0'], [NEMO, 'ud_q4_k_xl'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit-q8' },
-    { ram: 64, title: '64 GB RAM', picks: [['qwen4-35b-a3b', 'q8_0'], [FREE, 'q8_0'], [NEMO, 'ud_q4_k_xl'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit-q8' },
-    { ram: 32, title: '32 GB RAM', picks: [['qwen4-35b-a3b', 'ud_q4_k_xl_35'], [FREE, 'q5_k_m'], [NEMO, 'ud_iq2_xxs'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit-q8' },
-    { ram: 24, title: '24 GB RAM', picks: [['qwen4-35b-a3b', 'q4_k_m'], [FREE, 'q4_k_m'], [NEMO, 'ud_iq2_xxs'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit' },
-    { ram: 16, title: '16 GB RAM', picks: [['qwen4-35b-a3b', 'ud_iq2_xxs_35'], [FREE, 'iq2_xxs'], [NEMO, 'ud_iq2_xxs'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit' },
-    { ram: 8, title: '8 GB RAM', picks: [['qwen4-35b-a3b', 'ud_iq2_xxs_35'], [FREE, 'iq2_xxs'], ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit' },
+    { ram: 128, title: t("128 GB RAM or more"), picks: [['qwen4-35b-a3b', 'q8_0'], [FREE, 'q8_0'], [NEMO, 'ud_q4_k_xl'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit-q8' },
+    { ram: 64, title: t("64 GB RAM"), picks: [['qwen4-35b-a3b', 'q8_0'], [FREE, 'q8_0'], [NEMO, 'ud_q4_k_xl'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit-q8' },
+    { ram: 32, title: t("32 GB RAM"), picks: [['qwen4-35b-a3b', 'ud_q4_k_xl_35'], [FREE, 'q5_k_m'], [NEMO, 'ud_iq2_xxs'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit-q8' },
+    { ram: 24, title: t("24 GB RAM"), picks: [['qwen4-35b-a3b', 'q4_k_m'], [FREE, 'q4_k_m'], [NEMO, 'ud_iq2_xxs'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit' },
+    { ram: 16, title: t("16 GB RAM"), picks: [['qwen4-35b-a3b', 'ud_iq2_xxs_35'], [FREE, 'iq2_xxs'], [NEMO, 'ud_iq2_xxs'], DEEP, ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit' },
+    { ram: 8, title: t("8 GB RAM"), picks: [['qwen4-35b-a3b', 'ud_iq2_xxs_35'], [FREE, 'iq2_xxs'], ['lfm2.5-8b-a1b', lfm]], hub: [BOLT], image: 'dit' },
   ];
 }
 
@@ -69,8 +70,8 @@ export function myTier(ramGb: number): number {
 
 export function demoHw(hw: HwReport): HwReport {
   if (!window.lmx.demo) return hw;
-  const gpus = hw.gpus.map((g) => (g.index === hw.primary_gpu ? { ...g, name: 'Radeon RX 7600', vram_gb: 8, usable_vram_gb: 7.4 } : g));
-  return { ...hw, cpu: { ...hw.cpu, brand: 'AMD Ryzen 5 5600', physical_cores: 6, l3_mb: 32 }, ram: { ...hw.ram, total_gb: 32, type: 'DDR4', speed_mts: 3200, sticks: 2 }, gpus };
+  const gpus = hw.gpus.map((g) => (g.index === hw.primary_gpu ? { ...g, name: t("Radeon RX 7600"), vram_gb: 8, usable_vram_gb: 7.4 } : g));
+  return { ...hw, cpu: { ...hw.cpu, brand: t("AMD Ryzen 5 5600"), physical_cores: 6, l3_mb: 32 }, ram: { ...hw.ram, total_gb: 32, type: 'DDR4', speed_mts: 3200, sticks: 2 }, gpus };
 }
 
 export function demoPlan(plan: Plan): Plan {

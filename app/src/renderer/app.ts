@@ -2,6 +2,7 @@ import { Bench, HwReport, Plan, initEvents, on, send } from './api.js';
 import { demoHw, demoPlan, withBits } from './tiers.js';
 import { runMain } from './chat.js';
 import { hasQwen4, initDownloads, nameFor, onDownloads } from './downloads.js';
+import { getLang, setLang } from './i18n.js';
 import { h, icon, logo, pcMark, themeMark } from './dom.js';
 import { overButtons } from './cover.js';
 import { playIntro } from './intro.js';
@@ -11,6 +12,7 @@ import { imageName } from './images.js';
 import { initTips } from './tips.js';
 import * as store from './store.js';
 import { applyTheme, effectiveTheme, onTheme, setThemePref } from './theme.js';
+import { t } from './i18n.js';
 
 function titlebar(): HTMLElement {
   let loaded: string | null = null;
@@ -22,12 +24,12 @@ function titlebar(): HTMLElement {
   let imaging = false;
   const pcIc = pcMark(18);
   pcIc.classList.add('dim');
-  const pcBtn = h('button', { class: 'tb-btn tb-pc', type: 'button', 'data-tip': 'PC Maxxer (Voice): talk, and Qwen 4 uses your computer', 'aria-label': 'PC Maxxer (Voice)', onclick: () => window.dispatchEvent(new CustomEvent('lmx:pcvoice')) }) as HTMLButtonElement;
+  const pcBtn = h('button', { class: 'tb-btn tb-pc', type: 'button', 'data-tip': t("PC Maxxer (Voice): talk, and Qwen 4 uses your computer"), 'aria-label': t("PC Maxxer (Voice)"), onclick: () => window.dispatchEvent(new CustomEvent('lmx:pcvoice')) }) as HTMLButtonElement;
   let picked = /^qwen4/i.test(store.load<string>('model', ''));
   const pcReady = () => {
     const ok = hasQwen4() && picked;
     pcBtn.disabled = !ok;
-    pcBtn.dataset.tip = ok ? 'PC Maxxer (Voice): talk, and Qwen 4 uses your computer' : hasQwen4() ? 'PC Maxxer works with Qwen 4 only. Pick Qwen 4 first.' : 'PC Maxxer needs Qwen 4. Download it in Settings.';
+    pcBtn.dataset.tip = ok ? t("PC Maxxer (Voice): talk, and Qwen 4 uses your computer") : hasQwen4() ? t("PC Maxxer works with Qwen 4 only. Pick Qwen 4 first.") : t("PC Maxxer needs Qwen 4. Download it in Settings.");
   };
   window.addEventListener('lmx:picked', (e) => {
     picked = (e as CustomEvent<boolean>).detail;
@@ -36,7 +38,7 @@ function titlebar(): HTMLElement {
   onDownloads(pcReady);
   pcReady();
   const dot = h('span', { class: 'status-dot' });
-  const label = h('span', { class: 'tb-label' }, 'No model loaded');
+  const label = h('span', { class: 'tb-label' }, t("No model loaded"));
 
   const nameOf = (id: string | null) => {
     const plan = store.load<Plan | null>('plan', null);
@@ -48,7 +50,7 @@ function titlebar(): HTMLElement {
     pill.classList.toggle('ok', on && !offline);
     pill.classList.toggle('bad', offline);
     pill.classList.toggle('busy', busy || imaging);
-    label.textContent = offline ? 'Engine offline' : imaging ? 'Making an image…' : busy ? 'Loading…' : loaded ? `${withBits(nameOf(loaded), variant)}${more ? ` + ${more} more` : ''} loaded` : image ? `${imageName()} loaded` : 'No model loaded';
+    label.textContent = offline ? t("Engine offline") : imaging ? t("Making an image…") : busy ? t("Loading…") : loaded ? `${withBits(nameOf(loaded), variant)}${more ? ` + ${more} more` : ''} loaded` : image ? `${imageName()} loaded` : t("No model loaded");
   };
   on((m) => {
     if (m.type === 'hello') offline = false;
@@ -83,7 +85,7 @@ function titlebar(): HTMLElement {
   });
   const openMenu = () => window.dispatchEvent(new CustomEvent('lmx:model-menu', { detail: pill }));
   const pill = h('div', {
-    class: 'status-pill', role: 'button', tabindex: '0', title: 'Load or offload a model',
+    class: 'status-pill', role: 'button', tabindex: '0', title: t("Load or offload a model"),
     onclick: openMenu,
     onkeydown: (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -95,9 +97,9 @@ function titlebar(): HTMLElement {
 
   const themeBtn = h('button', { class: 'tb-btn', type: 'button' }) as HTMLButtonElement;
   const renderTheme = () => {
-    const t = effectiveTheme();
-    themeBtn.replaceChildren(themeMark(t === 'dark'));
-    themeBtn.dataset.tip = t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    const thm = effectiveTheme();
+    themeBtn.replaceChildren(themeMark(thm === 'dark'));
+    themeBtn.dataset.tip = thm === 'dark' ? t("Switch to light theme") : t("Switch to dark theme");
     themeBtn.setAttribute('aria-label', themeBtn.dataset.tip);
   };
   themeBtn.addEventListener('click', () => setThemePref(effectiveTheme() === 'dark' ? 'light' : 'dark'));
@@ -127,6 +129,13 @@ function setWindowIcon(): void {
 }
 
 async function boot(): Promise<void> {
+  const ml = await window.lmx.lang();
+  if (ml && ml !== getLang()) {
+    setLang(ml);
+    store.save('lang', ml);
+    window.location.reload();
+    return;
+  }
   const restore = await window.lmx.lsRestore();
   if (restore) store.restorePlain(restore);
   applyTheme();

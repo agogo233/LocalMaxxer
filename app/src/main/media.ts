@@ -2,6 +2,7 @@ import { net } from 'electron';
 import type { FileSpec, VariantSpec } from './downloads';
 import { Found, Look, ModelInfo, Opened, Version, bitsIn, freeName, getJson, makerOf, mediaRows, pretty } from './finder';
 import { repoListing } from './hub';
+import { t } from './i18n';
 
 export const IMAGE_HOME = 'qwen-image-2.1-turbo';
 export const PICTURES = 'pictures';
@@ -17,8 +18,8 @@ type Shapes = Map<string, number[]>;
 
 async function shapesOf(repo: string, sha: string, file: string, sizes = [256 << 10, 3 << 20, 14 << 20]): Promise<Shapes> {
   for (const n of sizes) {
-    const r = await net.fetch(`${HUB}/${repo}/resolve/${sha}/${file.split('/').map(encodeURIComponent).join('/')}`, { headers: { 'User-Agent': 'LocalMaxxer', Range: `bytes=0-${n - 1}` }, credentials: 'omit', signal: AbortSignal.timeout(20_000) });
-    if (r.status === 401 || r.status === 403) throw new Error('This model asks for an account on Hugging Face, so it cannot be downloaded here.');
+    const r = await net.fetch(`${HUB}/${repo}/resolve/${sha}/${file.split('/').map(encodeURIComponent).join('/')}`, { headers: { 'User-Agent': t("LocalMaxxer"), Range: `bytes=0-${n - 1}` }, credentials: 'omit', signal: AbortSignal.timeout(20_000) });
+    if (r.status === 401 || r.status === 403) throw new Error(t("This model asks for an account on Hugging Face, so it cannot be downloaded here."));
     if (!r.ok) throw new Error(`Hugging Face answered with an error (${r.status}). Try again in a moment.`);
     try {
       return readShapes(Buffer.from(await r.arrayBuffer()));
@@ -26,11 +27,11 @@ async function shapesOf(repo: string, sha: string, file: string, sizes = [256 <<
       if (!(e instanceof RangeError)) throw e;
     }
   }
-  throw new Error('This file could not be read.');
+  throw new Error(t("This file could not be read."));
 }
 
 function readShapes(b: Buffer): Shapes {
-  if (b.toString('latin1', 0, 4) !== 'GGUF') throw new Error('This file is not a GGUF model.');
+  if (b.toString('latin1', 0, 4) !== 'GGUF') throw new Error(t("This file is not a GGUF model."));
   let o = 8;
   const u32 = () => {
     o += 4;
@@ -101,7 +102,7 @@ export async function openMedia(repo: string, media: 'image' | 'video'): Promise
   const home = family?.home ?? (media === 'image' ? IMAGE_HOME : VIDEO_HOME);
   const key = repo.replace('/', '--').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 70);
   const name = pretty(repo);
-  const quantOf = (stem: string) => QUANT.exec(stem.split('/').pop() ?? stem)?.[0].toUpperCase() ?? 'Original';
+  const quantOf = (stem: string) => QUANT.exec(stem.split('/').pop() ?? stem)?.[0].toUpperCase() ?? t("Original");
   const many = new Set<string>();
   const specs: VariantSpec[] = all.map((g) => {
     const q = quantOf(g.stem);
@@ -120,7 +121,7 @@ export async function openMedia(repo: string, media: 'image' | 'video'): Promise
   const works = !!family;
   const info: ModelInfo = {
     repo, model: home, name, short: name, maker: makerOf(repo, ''), arch: family ? home : '', moe: false, params: 0, active: 0, layers: 0, experts: 0, used: 0, context: 0, context_max: 0, tools: false, thinks: false, tuned: false,
-    runs: works, why: works ? null : media === 'image' ? 'This image model is built in a way that does not run here yet. Models based on Qwen-Image-2.1, Z-Image and FLUX.2 klein 4B do.' : 'This video model is built in a way that does not run here yet. Models based on MiniMax H3 and Wan 2.2 5B do.',
+    runs: works, why: works ? null : media === 'image' ? t("This image model is built in a way that does not run here yet. Models based on Qwen-Image-2.1, Z-Image and FLUX.2 klein 4B do.") : t("This video model is built in a way that does not run here yet. Models based on MiniMax H3 and Wan 2.2 5B do."),
     media: family?.media ?? media, few,
   };
   const out: Opened = { info, versions, specs, downloads: meta.downloads ?? 0, likes: meta.likes ?? 0, free: freeName(repo, meta.tags) };
@@ -161,6 +162,6 @@ export async function mediaList(media: 'image' | 'video'): Promise<Look> {
     if (hits.length && runs.every((v) => v !== null)) lists.set(media, { at: Date.now(), hits });
     return { hits };
   } catch (e) {
-    return { error: e instanceof Error && !/net::|fetch/i.test(e.message) ? e.message : 'Hugging Face cannot be reached. Check your internet connection.' };
+    return { error: e instanceof Error && !/net::|fetch/i.test(e.message) ? e.message : t("Hugging Face cannot be reached. Check your internet connection.") };
   }
 }

@@ -1,5 +1,6 @@
 import { botMark } from './botface.js';
 import { h } from './dom.js';
+import { t } from './i18n.js';
 
 const EASE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
 
@@ -13,7 +14,7 @@ export async function playBotIntro(swap: () => void, full: boolean): Promise<voi
   const far = Math.ceil(Math.hypot(window.innerWidth, window.innerHeight)) + 40;
   const ring = (r: number, [x, y]: number[]) => `circle(${r}px at ${x}px ${y}px)`;
   const mark = h('div', { class: 'bi-mark' }, botMark(118) as unknown as Node);
-  const word = h('div', { class: 'bi-word' }, 'Maxx', h('b', null, 'Bot'));
+  const word = h('div', { class: 'bi-word' }, t("Maxx"), h('b', null, t("Bot")));
   const clip = h('div', { class: 'bi-clip' }, word);
   const flash = h('div', { class: 'bi-layer flash' });
   const cover = h('div', { class: 'bi-layer cover' }, h('div', { class: 'bi-in' }, mark, clip));

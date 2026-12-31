@@ -1,6 +1,7 @@
 import { request } from './api.js';
 import { fmt, h, icon } from './dom.js';
 import * as store from './store.js';
+import { t } from './i18n.js';
 
 export interface Wanted {
   id: string;
@@ -42,17 +43,17 @@ export async function askRoom(w: Wanted, others: string[]): Promise<'both' | 'sw
     const free = slow ? a!.free_vram_gb : a ? a.free_vram_gb + a.free_ram_gb : 0;
     const row = (label: string, gb: number, max: number, cls: string) =>
       h('div', { class: 'room-row' }, h('span', null, label), h('span', { class: 'room-bar' }, h('span', { class: `room-fill ${cls}`, style: { width: `${Math.min(100, (100 * gb) / Math.max(max, 0.1)).toFixed(1)}%` } })), h('b', null, `${fmt(gb, 1)} GB`));
-    const loaded = others.length > 1 ? `${others.length} models` : others[0] ?? 'the other model';
-    const back = h('div', { class: 'modal-back room-back' }, h('div', { class: 'modal room', role: 'alertdialog', 'aria-label': 'Not enough memory for both' },
-      h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Close', onclick: () => end('stop') }, icon('close', 15)),
+    const loaded = others.length > 1 ? `${others.length} models` : others[0] ?? t("the other model");
+    const back = h('div', { class: 'modal-back room-back' }, h('div', { class: 'modal room', role: 'alertdialog', 'aria-label': t("Not enough memory for both") },
+      h('button', { class: 'modal-x', type: 'button', 'aria-label': t("Close"), onclick: () => end('stop') }, icon('close', 15)),
       h('h3', null, slow ? `Not enough graphics memory for both` : `${w.name} does not fit next to ${loaded}`),
-      a ? h('div', { class: 'room-rows' }, row('Needs', need, Math.max(need, free), 'need'), row('Free', free, Math.max(need, free), 'free')) : null,
-      h('p', null, slow ? `Next to ${loaded} it runs at about ${fmt(a!.tok_s, 0)} tok/s, alone at about ${fmt(alone!.tok_s, 0)}.` : others.length > 1 ? 'With all of them loaded, parts are read from the drive, so they get slow.' : 'With both loaded, parts are read from the drive, so both get slow.'),
+      a ? h('div', { class: 'room-rows' }, row(t("Needs"), need, Math.max(need, free), 'need'), row(t("Free"), free, Math.max(need, free), 'free')) : null,
+      h('p', null, slow ? `Next to ${loaded} it runs at about ${fmt(a!.tok_s, 0)} tok/s, alone at about ${fmt(alone!.tok_s, 0)}.` : others.length > 1 ? t("With all of them loaded, parts are read from the drive, so they get slow.") : t("With both loaded, parts are read from the drive, so both get slow.")),
       h('div', { class: 'room-acts' },
-        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => end('both') }, others.length > 1 ? 'Load it anyway' : 'Load both anyway'),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => end('both') }, others.length > 1 ? t("Load it anyway") : t("Load both anyway")),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => end('switch') }, `Switch to ${w.name}`),
       ),
-      h('label', { class: 'room-again' }, again, h('span', null, 'Always switch, do not ask again')),
+      h('label', { class: 'room-again' }, again, h('span', null, t("Always switch, do not ask again"))),
     ));
     document.addEventListener('keydown', key, true);
     document.body.append(back);

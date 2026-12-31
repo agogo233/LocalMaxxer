@@ -1,4 +1,5 @@
 import * as vm from 'node:vm';
+import { t } from './i18n';
 
 interface Open {
   ch: string;
@@ -143,7 +144,7 @@ function bracketTrouble(source: string): Trouble[] {
       if (!/\s/.test(c)) before = c;
     }
   }
-  if (state === 'template') found.push({ line: lines.length - 1, text: 'a text that starts with ` is never closed' });
+  if (state === 'template') found.push({ line: lines.length - 1, text: t("a text that starts with ` is never closed") });
   for (const o of stack.slice(-3)) found.push({ line: o.line, text: `the "${o.ch}" is never closed with "${CLOSES[o.ch]}"` });
   const first = new Map<number, Trouble>();
   for (const t of found) if (!first.has(t.line)) first.set(t.line, t);
@@ -165,11 +166,11 @@ export function syntaxProblem(source: string): string | null {
     const at = Number(/script\.js:(\d+)/.exec(String(err.stack ?? ''))?.[1] ?? 0);
     const why = `The script did not run: ${err.name}: ${err.message}`;
     const trouble = bracketTrouble(script);
-    const how = 'Change it with the edit tool, then render again. Do not check or change the script with shell commands: rendering checks it and names the line.';
+    const how = t("Change it with the edit tool, then render again. Do not check or change the script with shell commands: rendering checks it and names the line.");
     if (!trouble.length) return at ? `${why} (line ${at}).${showLine(script, at)}\n${how}` : `${why}. ${how}`;
     const listed = trouble.slice(0, MAX_LISTED);
     const more = trouble.length > listed.length ? `\n…and ${trouble.length - listed.length} more lines like these.` : '';
     const wrong = !at || trouble.some((t) => t.line + 1 === at) ? '' : trouble[0].line + 1 < at ? ` JavaScript stopped at line ${at}, but the mistake is earlier, in the brackets or quotes.` : ` JavaScript stopped at line ${at}.`;
-    return `${why}.${wrong} Fix ${listed.length > 1 ? `all of these ${listed.length} lines` : 'this line'}:${listed.map((t) => `${showLine(script, t.line + 1)}\n  → ${t.text}.`).join('')}${more}\n${how}`;
+    return `${why}.${wrong} Fix ${listed.length > 1 ? `all of these ${listed.length} lines` : t("this line")}:${listed.map((t) => `${showLine(script, t.line + 1)}\n  → ${t.text}.`).join('')}${more}\n${how}`;
   }
 }

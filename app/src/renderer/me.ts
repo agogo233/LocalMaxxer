@@ -1,8 +1,9 @@
 import { h, icon, PC } from './dom.js';
 import { playLaunch } from './launch.js';
 import * as store from './store.js';
+import { t } from './i18n.js';
 
-export const NOBODY = 'User';
+export const NOBODY = t("User");
 const MOST = 32;
 const watching = new Set<() => void>();
 
@@ -35,7 +36,7 @@ export function meFace(size: number): HTMLElement {
 }
 
 export function nameInput(enter?: () => void): HTMLInputElement {
-  const i = h('input', { class: 'me-input', type: 'text', value: myName() === NOBODY ? '' : myName(), placeholder: NOBODY, maxlength: String(MOST), 'aria-label': 'Display name', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const i = h('input', { class: 'me-input', type: 'text', value: myName() === NOBODY ? '' : myName(), placeholder: NOBODY, maxlength: String(MOST), 'aria-label': t("Display name"), spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
   i.addEventListener('input', () => saveName(i.value));
   i.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -51,10 +52,10 @@ export function createMe(open: (page: 'app' | 'models') => void) {
   paint();
   onName(paint);
   const item = (ic: string, title: string, go: () => void) => h('button', { class: 'kind-item', type: 'button', role: 'menuitem', onclick: () => { shut(); go(); } }, icon(ic, 17), h('b', null, title));
-  const settings = item('gear', 'Settings', () => open('app'));
-  const models = item('brain', 'Models', () => open('models'));
-  const menu = h('div', { class: 'kind-menu me-menu hidden', role: 'menu' }, item('gauge', 'Usage limits', playLaunch), h('span', { class: 'me-line' }), settings, models);
-  const btn = h('button', { class: 'me-btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': 'Settings and models', onclick: () => (menu.classList.contains('hidden') ? drop() : shut()) }, meFace(24), label, icon('chevron', 14));
+  const settings = item('gear', t("Settings"), () => open('app'));
+  const models = item('brain', t("Models"), () => open('models'));
+  const menu = h('div', { class: 'kind-menu me-menu hidden', role: 'menu' }, item('gauge', t("Usage limits"), playLaunch), h('span', { class: 'me-line' }), settings, models);
+  const btn = h('button', { class: 'me-btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t("Settings and models"), onclick: () => (menu.classList.contains('hidden') ? drop() : shut()) }, meFace(24), label, icon('chevron', 14));
   const el = h('div', { class: 'me' }, menu, btn);
   const away = (e: Event) => {
     if (!el.contains(e.target as Node)) shut();
@@ -98,7 +99,7 @@ export function nameRow(): HTMLElement {
       saveName(before);
       show(false);
     });
-    const label = on ? 'Done' : 'Edit';
+    const label = on ? t("Done") : t("Edit");
     el.replaceChildren(
       meFace(40),
       input ?? h('b', { class: 'me-shown' }, myName()),

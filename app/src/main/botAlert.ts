@@ -1,5 +1,6 @@
 import { BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
 import * as path from 'node:path';
+import { t } from './i18n';
 
 export interface Alert {
   id: string;
@@ -19,8 +20,8 @@ export class BotAlerts {
   constructor(private origin: string, private open: (id: string) => void) {
     const mine = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => !!this.win && e.sender === this.win.webContents;
     ipcMain.handle('alert:data', (e) => (mine(e) ? { ...this.line[0], more: this.line.length - 1 } : null));
-    ipcMain.on('alert:close', (e) => mine(e) && this.next());
-    ipcMain.on('alert:open', (e) => {
+    ipcMain.on(t("alert:close"), (e) => mine(e) && this.next());
+    ipcMain.on(t("alert:open"), (e) => {
       if (!mine(e)) return;
       const a = this.line[0];
       this.next();
@@ -36,7 +37,7 @@ export class BotAlerts {
     }
     const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
     const win = new BrowserWindow({
-      ...area, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, thickFrame: false, alwaysOnTop: true, show: false, title: 'MaxxBot',
+      ...area, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, thickFrame: false, alwaysOnTop: true, show: false, title: t("MaxxBot"),
       ...(process.platform === 'darwin' ? { type: 'panel', enableLargerThanScreen: true } : {}),
       webPreferences: { preload: path.join(__dirname, 'alertPreload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false, spellcheck: false, backgroundThrottling: false },
     });

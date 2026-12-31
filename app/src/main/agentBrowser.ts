@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { FarPage, farTargets } from './farPage';
 import { DESIGN, aboutLooks } from './design';
+import { t } from './i18n';
 
 const SEARCH = {
   google: 'https://www.google.com/search?hl=en&q=',
@@ -38,7 +39,7 @@ const MAX_ELEMENTS = 50;
 function chromeUA(): string {
   const v = process.versions.chrome ?? '140.0.0.0';
   const major = v.split('.')[0];
-  const os = process.platform === 'win32' ? 'Windows NT 10.0; Win64; x64' : process.platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10_15_7' : 'X11; Linux x86_64';
+  const os = process.platform === 'win32' ? t("Windows NT 10.0; Win64; x64") : process.platform === 'darwin' ? t("Macintosh; Intel Mac OS X 10_15_7") : t("X11; Linux x86_64");
   return `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 }
 
@@ -245,7 +246,7 @@ export interface BrowserResult {
   path?: string;
 }
 
-const VERB: Record<string, string> = { search: 'searching the web', open: 'opening a page', newtab: 'opening a page', read: 'reading the page', find: 'searching the page', click: 'clicking', rightclick: 'right-clicking', hover: 'hovering', type: 'typing', select: 'choosing an option', key: 'pressing a key', copy: 'copying', scroll: 'scrolling', back: 'going back', download: 'downloading', upload: 'uploading a file', tab: 'switching tabs', close: 'closing a tab', tabs: 'checking tabs' };
+const VERB: Record<string, string> = { search: t("searching the web"), open: t("opening a page"), newtab: t("opening a page"), read: t("reading the page"), find: t("searching the page"), click: 'clicking', rightclick: 'right-clicking', hover: 'hovering', type: 'typing', select: t("choosing an option"), key: t("pressing a key"), copy: 'copying', scroll: 'scrolling', back: t("going back"), download: 'downloading', upload: t("uploading a file"), tab: 'switching tabs', close: t("closing a tab"), tabs: t("checking tabs") };
 
 const KEYS: Record<string, [string, string, number]> = {
   enter: ['Enter', 'Enter', 13], return: ['Enter', 'Enter', 13], tab: ['Tab', 'Tab', 9], escape: ['Escape', 'Escape', 27], esc: ['Escape', 'Escape', 27],
@@ -333,7 +334,7 @@ export class AgentBrowser {
     if (this.sesReady) return s;
     this.sesReady = true;
     agentSessions.add(s);
-    s.setUserAgent(chromeUA(), 'en-US,en;q=0.9');
+    s.setUserAgent(chromeUA(), t("en-US,en;q=0.9"));
     s.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
     s.setPermissionCheckHandler(() => false);
     s.on('will-download', (e, item) => {
@@ -358,7 +359,7 @@ export class AgentBrowser {
   }
 
   state(): BrowserState {
-    return { tabs: this.tabs.map((t) => ({ title: titleOf(t) || 'New tab', url: urlOf(t), loading: t.view.webContents.isLoading() })), active: this.active, busy: this.busy };
+    return { tabs: this.tabs.map((tb) => ({ title: titleOf(tb) || t("New tab"), url: urlOf(tb), loading: tb.view.webContents.isLoading() })), active: this.active, busy: this.busy };
   }
 
   private emit() {
@@ -367,7 +368,7 @@ export class AgentBrowser {
 
   private shadowHost(): BaseWindow {
     if (!this.shadow || this.shadow.isDestroyed()) {
-      this.shadow = new BaseWindow({ show: false, width: 1280, height: 860, skipTaskbar: true, focusable: false, title: 'LocalMaxxer browser' });
+      this.shadow = new BaseWindow({ show: false, width: 1280, height: 860, skipTaskbar: true, focusable: false, title: t("LocalMaxxer browser") });
     }
     return this.shadow;
   }
@@ -389,19 +390,19 @@ export class AgentBrowser {
     this.tabs.forEach((t, i) => this.place(t, shown && i === this.active));
   }
 
-  private async cdp(t: Tab, method: string, params: Record<string, unknown> = {}): Promise<any> {
-    if (t.far) return t.far.send(method, params);
-    const d = t.view.webContents.debugger;
-    if (!t.cdp) {
+  private async cdp(tb: Tab, method: string, params: Record<string, unknown> = {}): Promise<any> {
+    if (tb.far) return tb.far.send(method, params);
+    const d = tb.view.webContents.debugger;
+    if (!tb.cdp) {
       try {
         if (!d.isAttached()) d.attach('1.3');
-        t.cdp = true;
-        await d.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => undefined);
+        tb.cdp = true;
+        await d.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => undefined);
       } catch {
-        t.cdp = false;
+        tb.cdp = false;
       }
     }
-    if (!t.cdp) throw new Error('browser control is unavailable while DevTools is open on this page');
+    if (!tb.cdp) throw new Error(t("browser control is unavailable while DevTools is open on this page"));
     return d.sendCommand(method, params);
   }
 
@@ -538,12 +539,12 @@ export class AgentBrowser {
       const far = await FarPage.attach(u.origin, list[0]);
       const tab = this.newTab();
       tab.far = far;
-      void tab.view.webContents.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent('<body style="font:15px system-ui;color:#888;display:grid;place-items:center;height:90vh;margin:0">The model is using the window of the program itself</body>')}`).catch(() => undefined);
+      void tab.view.webContents.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(t("<body style=\"font:15px system-ui;color:#888;display:grid;place-items:center;height:90vh;margin:0\">The model is using the window of the program itself</body>"))}`).catch(() => undefined);
       this.switchTo(this.tabs.length - 1);
     }
     await sleep(300);
     const more = list.length > 1 ? `\nThis program has ${list.length} windows: ${list.map((x) => x.title || x.url).join(' | ')}` : '';
-    return { ok: true, text: `This is the window of the running program itself. click, type, key, read and find work in it like on a page, and what you do there is real.${more}\n\n${await this.snapshot(true, '', 2_600, 30)}`, title: `Opened the window of ${titleOf(this.cur()) || 'the program'}` };
+    return { ok: true, text: `This is the window of the running program itself. click, type, key, read and find work in it like on a page, and what you do there is real.${more}\n\n${await this.snapshot(true, '', 2_600, 30)}`, title: `Opened the window of ${titleOf(this.cur()) || t("the program")}` };
   }
 
   private async load(url: string) {
@@ -610,13 +611,13 @@ export class AgentBrowser {
     const { far } = this.cur();
     if (far) return far.js<T>(code, ms);
     const run = this.cur().view.webContents.executeJavaScript(code, true) as Promise<T>;
-    return Promise.race([run, sleep(ms).then(() => Promise.reject(new Error('The page stopped responding. Try another page.')))]);
+    return Promise.race([run, sleep(ms).then(() => Promise.reject(new Error(t("The page stopped responding. Try another page."))))]);
   }
 
   private async snapshot(withText = true, focus = '', maxText = MAX_TEXT, maxEls = MAX_ELEMENTS) {
     const s = await this.js<{ title: string; url: string; text: string; cut: boolean; focused?: boolean; elements: string[]; blocked: boolean; total: number; from: number }>(`${SNAPSHOT}(${withText ? maxText : 600}, ${maxEls}, ${JSON.stringify(withText ? focus.slice(0, 600) : '')}, ${withText ? this.from : 0})`);
-    const human = s.blocked ? '\n\nThe page is asking for a human check. Use ask so the user can complete it in the browser panel, then continue.' : '';
-    const more = s.focused ? `\n… (showing the parts of this ${Math.round(s.total / 1000)}K-character page that match the question; use find for anything else)` : s.cut ? '\n… (scroll down for the next part, or use find)' : '';
+    const human = s.blocked ? t("\n\nThe page is asking for a human check. Use ask so the user can complete it in the browser panel, then continue.") : '';
+    const more = s.focused ? `\n… (showing the parts of this ${Math.round(s.total / 1000)}K-character page that match the question; use find for anything else)` : s.cut ? t("\n… (scroll down for the next part, or use find)") : '';
     if (s.from > 0 && !s.text) {
       this.from = Math.max(0, s.total - maxText);
       return `${s.title}\n${s.url}\n\n(This is the end of the page. Answer with what you found.)`;
@@ -625,7 +626,7 @@ export class AgentBrowser {
     const { far } = this.cur();
     if (far) far.title = s.title;
     const notes = far ? far.notes.splice(0) : onThisPc(s.url) ? this.cur().notes : [];
-    const errors = notes.length ? `\n\nErrors in the console of this page:\n${notes.map((n) => `- ${n}`).join('\n')}` : far || onThisPc(s.url) ? '\n\nNo errors in the console of this page.' : '';
+    const errors = notes.length ? `\n\nErrors in the console of this page:\n${notes.map((n) => `- ${n}`).join('\n')}` : far || onThisPc(s.url) ? t("\n\nNo errors in the console of this page.") : '';
     return `${s.title}\n${s.url}\n\n${where}${s.text}${more}${errors}\n\nElements:\n${s.elements.join('\n') || '(none)'}${human}`;
   }
 
@@ -643,19 +644,19 @@ export class AgentBrowser {
   private async mouse(ref: number, button: 'left' | 'right' | 'none'): Promise<boolean> {
     const p = await this.point(ref);
     if (!p) return false;
-    const t = this.cur();
-    await this.cdp(t, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+    const tb = this.cur();
+    await this.cdp(tb, "Input.dispatchMouseEvent", { type: 'mouseMoved', x: p.x, y: p.y });
     if (button === 'none') return true;
     if (!p.free && button === 'left') return this.js<boolean>(`(() => { const el = document.querySelector('[data-lmx-ref="${ref}"]'); if (!el) return false; el.focus?.(); el.click(); return true; })()`);
     await sleep(30 + Math.random() * 50);
-    await this.cdp(t, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button, clickCount: 1 });
+    await this.cdp(tb, "Input.dispatchMouseEvent", { type: 'mousePressed', x: p.x, y: p.y, button, clickCount: 1 });
     await sleep(30 + Math.random() * 40);
-    await this.cdp(t, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button, clickCount: 1 });
+    await this.cdp(tb, "Input.dispatchMouseEvent", { type: 'mouseReleased', x: p.x, y: p.y, button, clickCount: 1 });
     return true;
   }
 
   private async key(combo: string) {
-    const t = this.cur();
+    const tb = this.cur();
     const parts = combo.split('+').map((s) => s.trim()).filter(Boolean);
     const name = parts.pop() ?? 'Enter';
     let mods = 0;
@@ -665,8 +666,8 @@ export class AgentBrowser {
     const code = k ? k[1] : name.length === 1 ? (/[a-z]/i.test(name) ? `Key${name.toUpperCase()}` : /\d/.test(name) ? `Digit${name}` : '') : name;
     const vk = k ? k[2] : name.length === 1 ? name.toUpperCase().charCodeAt(0) : 0;
     const text = key === 'Enter' ? '\r' : name.length === 1 && !(mods & 6) ? name : undefined;
-    await this.cdp(t, 'Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, modifiers: mods, text, unmodifiedText: text });
-    await this.cdp(t, 'Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, modifiers: mods });
+    await this.cdp(tb, "Input.dispatchKeyEvent", { type: text ? 'keyDown' : 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, modifiers: mods, text, unmodifiedText: text });
+    await this.cdp(tb, "Input.dispatchKeyEvent", { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, modifiers: mods });
   }
 
   private async labelOf(ref: number): Promise<string> {
@@ -683,14 +684,14 @@ export class AgentBrowser {
     const ref = Number(args.ref);
     const focus = String(ctx.focus ?? '');
     if (!['scroll', 'read', 'find', 'copy'].includes(action)) this.from = 0;
-    if (ctx.workspace) this.downloadDir = path.join(ctx.workspace, 'Downloads');
+    if (ctx.workspace) this.downloadDir = path.join(ctx.workspace, t("Downloads"));
     this.busy = VERB[action] ?? 'browsing';
     this.used = Date.now();
     this.emit();
     try {
       if (action === 'search') {
         const q = String(args.query ?? args.text ?? '').trim();
-        if (!q) return { ok: false, text: 'search needs a query.', title: 'Search' };
+        if (!q) return { ok: false, text: t("search needs a query."), title: t("Search") };
         type Found = { results: { title: string; url: string; site: string; snippet: string }[]; blocked: boolean };
         let r: Found = { results: [], blocked: false };
         let checks = 0;
@@ -728,20 +729,20 @@ export class AgentBrowser {
           resting.set(site, Date.now() + REST);
           if (r.blocked) checks += 1;
         }
-        if (!r.results.length && checks) return { ok: false, text: 'The search pages want a human check. Use ask so the user can complete it in the browser panel.', title: `Search blocked for “${q}”` };
-        if (!r.results.length) return { ok: false, text: 'No results found.', title: `No results for “${q}”` };
+        if (!r.results.length && checks) return { ok: false, text: t("The search pages want a human check. Use ask so the user can complete it in the browser panel."), title: `Search blocked for “${q}”` };
+        if (!r.results.length) return { ok: false, text: t("No results found."), title: `No results for “${q}”` };
         return { ok: true, text: r.results.map((x, i) => `${i + 1}. ${x.title}\n   ${x.url}${x.snippet ? `\n   ${x.snippet}` : ''}`).join('\n'), title: `Searched the web for “${q}”` };
       }
       if (action === 'open' || action === 'newtab') {
         let url = String(args.url ?? args.text ?? '').trim();
         const file = localFile(url, ctx.workspace);
         if (file) {
-          if (!fs.existsSync(file)) return { ok: false, text: `There is no file ${file} yet. Make it first with the write tool (path and content), then open it.`, title: 'File not found' };
-          if (fs.statSync(file).isDirectory()) return { ok: false, text: `${file} is a folder on this PC, not a web page. Use the read tool with this path to see what is in it.`, title: 'That is a folder' };
+          if (!fs.existsSync(file)) return { ok: false, text: `There is no file ${file} yet. Make it first with the write tool (path and content), then open it.`, title: t("File not found") };
+          if (fs.statSync(file).isDirectory()) return { ok: false, text: `${file} is a folder on this PC, not a web page. Use the read tool with this path to see what is in it.`, title: t("That is a folder") };
           url = pathToFileURL(file).toString();
         } else {
           if (url && !/^https?:\/\//i.test(url)) url = `${/^(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url) ? 'http' : 'https'}://${url}`;
-          if (blockedHost(url)) return { ok: false, text: 'That address is not allowed. Web pages, files on this PC and servers on localhost work, other devices in the local network do not.', title: 'Blocked address' };
+          if (blockedHost(url)) return { ok: false, text: t("That address is not allowed. Web pages, files on this PC and servers on localhost work, other devices in the local network do not."), title: t("Blocked address") };
         }
         const inside = file ? null : await this.reach(url);
         if (inside) return { ...inside, text: inside.text + (await this.looks(focus)) };
@@ -756,13 +757,13 @@ export class AgentBrowser {
           resting.set('google', Date.now() + REST);
           await sleep(500);
         }
-        if (via && WRAPPED.test(at())) return { ok: false, text: 'The search page wants a human check before it opens this result. Open another result, search again, or use ask so the user can complete it in the browser panel.', title: `${hostName(url)} did not open` };
+        if (via && WRAPPED.test(at())) return { ok: false, text: t("The search page wants a human check before it opens this result. Open another result, search again, or use ask so the user can complete it in the browser panel."), title: `${hostName(url)} did not open` };
         if (via) {
           await this.settle();
           await this.consent();
         }
         if (this.failed || this.cur().view.webContents.getURL().startsWith('chrome-error:')) {
-          const hint = /REFUSED/.test(this.failed) ? ' Nothing answers at that address. If it is your own server, check that it is running.' : '';
+          const hint = /REFUSED/.test(this.failed) ? t(" Nothing answers at that address. If it is your own server, check that it is running.") : '';
           return { ok: false, text: `The page did not load: ${this.failed || 'unknown error'}.${hint}`, title: `${file ? path.basename(file) : hostName(url)} did not load` };
         }
         if (onThisPc(url)) await sleep(900);
@@ -777,10 +778,10 @@ export class AgentBrowser {
         }
         return { ok: true, text: (await this.snapshot(true, focus, 2_600, 10)) + (await this.looks(focus)), title: `Opened ${file ? path.basename(file) : hostName(this.cur().view.webContents.getURL() || url)}` };
       }
-      if (action === 'read') return { ok: true, text: (await this.snapshot(true, this.from > 0 ? '' : focus)) + (this.from > 0 ? '' : await this.looks(focus)), title: `Read ${titleOf(this.cur()) || 'the page'}` };
+      if (action === 'read') return { ok: true, text: (await this.snapshot(true, this.from > 0 ? '' : focus)) + (this.from > 0 ? '' : await this.looks(focus)), title: `Read ${titleOf(this.cur()) || t("the page")}` };
       if (action === 'find') {
         const q = String(args.text ?? args.query ?? '').trim();
-        if (!q) return { ok: false, text: 'find needs text.', title: 'Find' };
+        if (!q) return { ok: false, text: 'find needs text.', title: t("Find") };
         await this.snapshot(false);
         const r = await this.js<{ lines: string[]; refs: string[] }>(`((q) => {
           const ql = q.toLowerCase();
@@ -795,13 +796,13 @@ export class AgentBrowser {
         const what = await this.labelOf(ref);
         if (!(await this.mouse(ref, action === 'rightclick' ? 'right' : action === 'hover' ? 'none' : 'left'))) return this.notFound(args.ref);
         await this.settle(action === 'hover' ? 300 : 700);
-        return { ok: true, text: await this.snapshot(false), title: `${action === 'rightclick' ? 'Right-clicked' : action === 'hover' ? 'Hovered over' : 'Clicked'} ${what}` };
+        return { ok: true, text: await this.snapshot(false), title: `${action === 'rightclick' ? t("Right-clicked") : action === 'hover' ? t("Hovered over") : t("Clicked")} ${what}` };
       }
       if (action === 'type') {
         const what = await this.labelOf(ref);
         if (!(await this.mouse(ref, 'left'))) return this.notFound(args.ref);
         await this.js(`(() => { const el = document.querySelector('[data-lmx-ref="${ref}"]'); if (el && typeof el.select === 'function') el.select(); else if (el && el.isContentEditable) document.execCommand('selectAll'); })()`);
-        await this.cdp(this.cur(), 'Input.insertText', { text: String(args.text ?? '') });
+        await this.cdp(this.cur(), "Input.insertText", { text: String(args.text ?? '') });
         const search = await this.js<boolean>(`(() => { const el = document.querySelector('[data-lmx-ref="${ref}"]'); if (!el) return false; const s = [el.type, el.getAttribute('role'), el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.name, el.id].join(' ').toLowerCase(); return /search|suche|buscar|rechercher/.test(s); })()`).catch(() => false);
         this.typed = search ? null : { ref, text: String(args.text ?? '') };
         if (search) return { ok: true, text: `Typed into the search field [${ref}]. Text in this field only searches. It does not write or send a message. Use key with Enter to search.`, title: `Typed into ${what}` };
@@ -832,7 +833,7 @@ export class AgentBrowser {
         return this.notFound(args.ref);
       }
       if (action === 'key') {
-        if (this.clip && /^(ctrl|control|cmd|meta)\+v$/i.test(String(args.text ?? '').replace(/\s+/g, ''))) await this.cdp(this.cur(), 'Input.insertText', { text: this.clip });
+        if (this.clip && /^(ctrl|control|cmd|meta)\+v$/i.test(String(args.text ?? '').replace(/\s+/g, ''))) await this.cdp(this.cur(), "Input.insertText", { text: this.clip });
         else {
           const was = this.typed && /^\s*(enter|return)?\s*$/i.test(String(args.text ?? 'Enter')) ? this.typed : null;
           const look = () => this.js<{ page: string; value: string }>(`(() => { const el = document.querySelector('[data-lmx-ref="${was?.ref}"]'); return { page: location.href + (document.body ? document.body.innerText : ''), value: el ? String(el.value ?? el.innerText ?? '') : '' }; })()`).catch(() => null);
@@ -841,7 +842,7 @@ export class AgentBrowser {
           if (was && before) {
             await this.settle(700);
             const after = await look();
-            if (after && after.value.trim() === was.text.trim() && after.page.replace(/\s+/g, ' ') === before.page.replace(/\s+/g, ' ')) return { ok: false, text: `Enter did not send anything: the text is still in the field [${was.ref}] and the page did not change. Click the button that sends it.\n\n${await this.snapshot(false)}`, title: 'Enter sent nothing' };
+            if (after && after.value.trim() === was.text.trim() && after.page.replace(/\s+/g, ' ') === before.page.replace(/\s+/g, ' ')) return { ok: false, text: `Enter did not send anything: the text is still in the field [${was.ref}] and the page did not change. Click the button that sends it.\n\n${await this.snapshot(false)}`, title: t("Enter sent nothing") };
           }
         }
         await this.settle(700);
@@ -859,47 +860,47 @@ export class AgentBrowser {
         await this.js(`(() => { window.scrollTo({ top: Math.max(0, scrollY ${up ? '-' : '+'} Math.round(innerHeight * 0.85)), behavior: 'instant' }); return scrollY; })()`);
         this.from = up ? Math.max(0, this.from - 2_600) : this.from + 2_600;
         await sleep(200);
-        return { ok: true, text: await this.snapshot(true, '', 2_600, 10), title: up ? 'Scrolled up' : 'Scrolled down' };
+        return { ok: true, text: await this.snapshot(true, '', 2_600, 10), title: up ? t("Scrolled up") : t("Scrolled down") };
       }
       if (action === 'back') {
         const wc = this.cur().view.webContents;
         if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
         await this.settle();
-        return { ok: true, text: await this.snapshot(false), title: 'Went back' };
+        return { ok: true, text: await this.snapshot(false), title: t("Went back") };
       }
       if (action === 'download') {
-        if (!ctx.workspace) return { ok: false, text: 'No working folder to save into.', title: 'Download failed' };
+        if (!ctx.workspace) return { ok: false, text: t("No working folder to save into."), title: t("Download failed") };
         const done = new Promise<string | null>((resolve) => (this.lastDownload = { resolve }));
         let url = String(args.url ?? '').trim();
         if (!url && Number.isFinite(ref)) url = (await this.js<string | null>(`(() => { const el = document.querySelector('[data-lmx-ref="${ref}"]'); return el ? (el.href || el.src || null) : null; })()`)) ?? '';
         if (!url) return this.notFound(args.ref);
-        if (blockedHost(url)) return { ok: false, text: 'That address is not allowed.', title: 'Blocked address' };
+        if (blockedHost(url)) return { ok: false, text: t("That address is not allowed."), title: t("Blocked address") };
         this.cur().view.webContents.downloadURL(url);
         const saved = await Promise.race([done, sleep(120_000).then(() => null)]);
         this.lastDownload = null;
-        if (!saved) return { ok: false, text: 'The download did not finish.', title: 'Download failed' };
+        if (!saved) return { ok: false, text: t("The download did not finish."), title: t("Download failed") };
         const size = fs.statSync(saved).size;
         return { ok: true, text: `Saved to ${saved} (${(size / 1024).toFixed(0)} KB).`, title: `Downloaded ${path.basename(saved)}`, path: saved };
       }
       if (action === 'upload') {
         const p = String(args.path ?? '').trim();
         const full = path.isAbsolute(p) ? p : path.join(ctx.workspace ?? '', p);
-        if (!p || !fs.existsSync(full)) return { ok: false, text: `File not found: ${full}`, title: 'Upload failed' };
-        const t = this.cur();
-        const doc = await this.cdp(t, 'DOM.getDocument', { depth: 0 });
-        const q = await this.cdp(t, 'DOM.querySelector', { nodeId: doc.root.nodeId, selector: `[data-lmx-ref="${ref}"]` });
+        if (!p || !fs.existsSync(full)) return { ok: false, text: `File not found: ${full}`, title: t("Upload failed") };
+        const tb = this.cur();
+        const doc = await this.cdp(tb, "DOM.getDocument", { depth: 0 });
+        const q = await this.cdp(tb, "DOM.querySelector", { nodeId: doc.root.nodeId, selector: `[data-lmx-ref="${ref}"]` });
         if (!q?.nodeId) return this.notFound(args.ref);
-        await this.cdp(t, 'DOM.setFileInputFiles', { files: [full], nodeId: q.nodeId });
+        await this.cdp(tb, "DOM.setFileInputFiles", { files: [full], nodeId: q.nodeId });
         await this.settle(400);
         return { ok: true, text: `Attached ${path.basename(full)}. Click the page's submit or upload button next if there is one.`, title: `Attached ${path.basename(full)}` };
       }
       if (action === 'tabs') {
         const s = this.state();
-        return { ok: true, text: s.tabs.map((t, i) => `${i}${i === s.active ? ' (active)' : ''}: ${t.title} · ${t.url}`).join('\n') || '(no tabs)', title: `Checked tabs · ${s.tabs.length} open` };
+        return { ok: true, text: s.tabs.map((t, i) => `${i}${i === s.active ? ' (active)' : ''}: ${t.title} · ${t.url}`).join('\n') || t("(no tabs)"), title: `Checked tabs · ${s.tabs.length} open` };
       }
       if (action === 'tab' || action === 'close') {
         const i = Number(args.index ?? args.ref);
-        if (!this.tabs[i]) return { ok: false, text: `There is no tab ${args.index}.`, title: 'No such tab' };
+        if (!this.tabs[i]) return { ok: false, text: `There is no tab ${args.index}.`, title: t("No such tab") };
         if (action === 'tab') {
           this.switchTo(i);
           return { ok: true, text: await this.snapshot(false), title: `Switched to ${titleOf(this.cur()) || `tab ${i}`}` };
@@ -907,9 +908,9 @@ export class AgentBrowser {
         this.closeTab(i);
         return { ok: true, text: `Closed tab ${i}.`, title: `Closed a tab` };
       }
-      return { ok: false, text: `The browser has no action "${action}". It can search, open, newtab, read, find, click, type, select, key, scroll, back, download, upload and handle tabs. To make a page, save it as a file with the write tool, then show it with action open and url set to the path of that file.`, title: 'Unknown action' };
+      return { ok: false, text: `The browser has no action "${action}". It can search, open, newtab, read, find, click, type, select, key, scroll, back, download, upload and handle tabs. To make a page, save it as a file with the write tool, then show it with action open and url set to the path of that file.`, title: t("Unknown action") };
     } catch (e) {
-      return { ok: false, text: String(e instanceof Error ? e.message : e), title: 'Browser error' };
+      return { ok: false, text: String(e instanceof Error ? e.message : e), title: t("Browser error") };
     } finally {
       this.busy = null;
       this.used = Date.now();

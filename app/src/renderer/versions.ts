@@ -1,6 +1,7 @@
 import { HubRepo } from './api.js';
 import { fmt, h, icon, PC } from './dom.js';
 import { downloadPanel, refresh, variantsOf } from './downloads.js';
+import { t } from './i18n.js';
 
 interface Row {
   repo: string;
@@ -13,23 +14,23 @@ interface Row {
 }
 
 const TIERS: { title: string; ram: number; vram: number }[] = [
-  { title: 'Fits a 4 GB graphics card + 16 GB RAM', ram: 16, vram: 4 },
-  { title: 'Fits an 8 GB graphics card + 16 GB RAM', ram: 16, vram: 8 },
-  { title: 'Fits an 8 GB graphics card + 24 GB RAM', ram: 24, vram: 8 },
-  { title: 'Needs 32 GB RAM', ram: 32, vram: 8 },
-  { title: 'Needs 64 GB RAM', ram: 64, vram: 8 },
+  { title: t("Fits a 4 GB graphics card + 16 GB RAM"), ram: 16, vram: 4 },
+  { title: t("Fits an 8 GB graphics card + 16 GB RAM"), ram: 16, vram: 8 },
+  { title: t("Fits an 8 GB graphics card + 24 GB RAM"), ram: 24, vram: 8 },
+  { title: t("Needs 32 GB RAM"), ram: 32, vram: 8 },
+  { title: t("Needs 64 GB RAM"), ram: 64, vram: 8 },
 ];
 
 const budget = (ram: number, vram: number) => 0.7 * ram + vram - 1;
-const PREFER = ['unsloth', 'ggml-org', 'google', 'openai', 'LiquidAI', 'Qwen', 'bartowski', 'lmstudio-community'];
+const PREFER = ['unsloth', 'ggml-org', 'google', 'openai', t("LiquidAI"), t("Qwen"), 'bartowski', 'lmstudio-community'];
 
 export function openVersions(model: { id: string; name: string }, pc: { ram: number; vram: number }): void {
   if (document.querySelector('.pal-back')) return;
-  const list = h('div', { class: 'vr-list' }, h('div', { class: 'vr-loading' }, h('span', { class: 'spinner-sm' }), 'Looking up every version on Hugging Face…'));
+  const list = h('div', { class: 'vr-list' }, h('div', { class: 'vr-loading' }, h('span', { class: 'spinner-sm' }), t("Looking up every version on Hugging Face…")));
   const back = h('div', { class: 'pal-back' }, h('div', { class: 'pal vr', role: 'dialog', 'aria-label': `Versions of ${model.name}` },
     h('div', { class: 'vr-head' },
       h('div', null, h('div', { class: 'vr-title' }, model.name), h('div', { class: 'vr-sub' }, `All versions, grouped by the PCs they run on. This ${PC}: ${fmt(pc.vram, 0)} GB graphics + ${fmt(pc.ram, 0)} GB RAM.`)),
-      h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Close', onclick: () => close() }, icon('close', 15)),
+      h('button', { class: 'modal-x', type: 'button', 'aria-label': t("Close"), onclick: () => close() }, icon('close', 15)),
     ),
     list,
   ));
@@ -51,7 +52,7 @@ export function openVersions(model: { id: string; name: string }, pc: { ram: num
     const r = await window.lmx.modelRepos(model.id);
     const repos = r?.repos ?? [];
     if (!repos.length) {
-      list.replaceChildren(h('div', { class: 'vr-empty' }, r?.error ? `Could not reach Hugging Face: ${r.error}` : 'No downloadable versions found for this model yet.'));
+      list.replaceChildren(h('div', { class: 'vr-empty' }, r?.error ? `Could not reach Hugging Face: ${r.error}` : t("No downloadable versions found for this model yet.")));
       return;
     }
     const infos = (await Promise.all(repos.map((repo) => window.lmx.hubRepo(repo, model.id)))).filter((x): x is HubRepo => !!x);
@@ -67,7 +68,7 @@ export function openVersions(model: { id: string; name: string }, pc: { ram: num
     }
     const rows = [...byLabel.values()].sort((a, b) => a.bytes - b.bytes);
     if (!rows.length) {
-      list.replaceChildren(h('div', { class: 'vr-empty' }, infos.find((i) => i.error)?.error ?? 'No GGUF versions found.'));
+      list.replaceChildren(h('div', { class: 'vr-empty' }, infos.find((i) => i.error)?.error ?? t("No GGUF versions found.")));
       return;
     }
     const mine = budget(pc.ram, pc.vram);
@@ -81,7 +82,7 @@ export function openVersions(model: { id: string; name: string }, pc: { ram: num
         slot.replaceChildren(h('span', { class: 'spinner-sm' }));
         const res = await window.lmx.hubAdd(x.repo, x.id, model.id);
         if (!res.ok) {
-          slot.replaceChildren(h('span', { class: 'vr-err' }, res.error ?? 'Could not start'));
+          slot.replaceChildren(h('span', { class: 'vr-err' }, res.error ?? t("Could not start")));
           return;
         }
         await refresh();
@@ -98,8 +99,8 @@ export function openVersions(model: { id: string; name: string }, pc: { ram: num
     };
     list.replaceChildren(
       ...groups.filter((g) => g.rows.length).map((g) => h('div', { class: 'vr-group' }, h('div', { class: 'vr-group-title' }, g.title), ...g.rows.map(row))),
-      ...(tooBig.length ? [h('div', { class: 'vr-group' }, h('div', { class: 'vr-group-title' }, 'Needs more than 64 GB RAM'), ...tooBig.map(row))] : []),
-      h('div', { class: 'vr-foot' }, 'Smaller versions use fewer bits per weight: they fit smaller PCs and run faster, with slightly lower quality. "Original weights" (F16/BF16) are the full-quality files for very large PCs. Every download is checked against Hugging Face before use.'),
+      ...(tooBig.length ? [h('div', { class: 'vr-group' }, h('div', { class: 'vr-group-title' }, t("Needs more than 64 GB RAM")), ...tooBig.map(row))] : []),
+      h('div', { class: 'vr-foot' }, t("Smaller versions use fewer bits per weight: they fit smaller PCs and run faster, with slightly lower quality. \"Original weights\" (F16/BF16) are the full-quality files for very large PCs. Every download is checked against Hugging Face before use.")),
     );
   })();
 }

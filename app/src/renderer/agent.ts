@@ -1,6 +1,7 @@
 import { h, icon, pcMark, PC } from './dom.js';
 import { copyButton } from './markdown.js';
 import { codePre, liveArgs, liveCode, repaint, stepLines } from './code.js';
+import { t } from './i18n.js';
 
 export type StepStatus = 'prep' | 'pending' | 'ask' | 'running' | 'done' | 'error' | 'denied' | 'question';
 
@@ -53,28 +54,28 @@ function videoCard(s: Step, on: ToolHandlers): HTMLElement | null {
   if (s.thumb && on.thumbUrl) void on.thumbUrl(s.thumb).then((u) => { if (u) img.src = u; else img.remove(); });
   else img.remove();
   const meta = [s.vdur ? `${s.vdur.toFixed(1)} s` : '', s.vw && s.vh ? `${s.vw}×${s.vh}` : ''].filter(Boolean).join(' · ');
-  return h('button', { class: `vid-card ${s.vh && s.vw && s.vh > s.vw ? 'tall' : ''}`, type: 'button', title: 'Play this video', onclick: () => on.playVideo!(s.path!) },
+  return h('button', { class: `vid-card ${s.vh && s.vw && s.vh > s.vw ? 'tall' : ''}`, type: 'button', title: t("Play this video"), onclick: () => on.playVideo!(s.path!) },
     h('span', { class: 'vid-frame' }, img, h('span', { class: 'vid-play' }, icon('play', 18))),
     h('span', { class: 'vid-text' }, h('span', { class: 'vid-name' }, fileOf(s.path)), meta ? h('span', { class: 'vid-meta' }, meta) : null),
   );
 }
 
 export function summary(s: Step): string {
-  if (s.kind === 'skill') return `${s.status === 'running' ? 'Loading skill' : 'Loaded skill'} · ${s.label ?? 'Skill'}`;
+  if (s.kind === 'skill') return `${s.status === 'running' ? t("Loading skill") : t("Loaded skill")} · ${s.label ?? t("Skill")}`;
   if (s.kind === 'video' && (s.status === 'running' || s.status === 'pending') && !s.title) {
-    const what = fileOf(s.args?.path) || 'the video';
-    return `${s.args?.action === 'play' ? 'Opening' : 'Rendering'} ${what}${s.pct !== undefined ? ` · ${Math.round(s.pct * 100)}%` : ''}`;
+    const what = fileOf(s.args?.path) || t("the video");
+    return `${s.args?.action === 'play' ? t("Opening") : t("Rendering")} ${what}${s.pct !== undefined ? ` · ${Math.round(s.pct * 100)}%` : ''}`;
   }
   if (s.title) return s.title;
   const a = s.args ?? {};
   if (s.name === 'browser') {
-    const verb: Record<string, string> = { search: 'Searching for', open: 'Opening', newtab: 'Opening', read: 'Reading the page', click: 'Clicking element', type: 'Typing into element', key: 'Pressing', scroll: 'Scrolling', back: 'Going back', tabs: 'Checking tabs', tab: 'Switching to tab', close: 'Closing tab' };
+    const verb: Record<string, string> = { search: t("Searching for"), open: t("Opening"), newtab: t("Opening"), read: t("Reading the page"), click: t("Clicking element"), type: t("Typing into element"), key: t("Pressing"), scroll: 'Scrolling', back: t("Going back"), tabs: t("Checking tabs"), tab: t("Switching to tab"), close: t("Closing tab") };
     const obj = a.query ?? a.url ?? (a.action === 'key' ? a.text : a.ref ?? a.index) ?? '';
-    return `${verb[a.action ?? ''] ?? 'Browsing'}${obj ? ` ${obj}` : ''}`;
+    return `${verb[a.action ?? ''] ?? t("Browsing")}${obj ? ` ${obj}` : ''}`;
   }
   const pick = a.path ?? a.command ?? a.query ?? a.text ?? a.name ?? a.url ?? a.pattern ?? a.task ?? a.task_id ?? a.question ?? '';
   const short = pick.split('\n')[0];
-  return `${s.label ?? s.name ?? 'Tool'}${short ? ` · ${short.length > 90 ? short.slice(0, 90) + '…' : short}` : ''}`;
+  return `${s.label ?? s.name ?? t("Tool")}${short ? ` · ${short.length > 90 ? short.slice(0, 90) + '…' : short}` : ''}`;
 }
 
 const detailEl = (s: Step, text: string): HTMLElement => codePre(stepLines({ kind: s.kind, name: s.name, status: s.status, path: s.path ?? s.args?.path, command: s.args?.command }, text, s.kind === 'edit' && s.status !== 'error'), 'tool-pre');
@@ -84,24 +85,24 @@ const rowStep = new WeakMap<HTMLElement, Step>();
 const rowShape = new WeakMap<HTMLElement, string>();
 const rowText = new WeakMap<HTMLElement, string>();
 
-const PREP_VERB: Record<string, string> = { write: 'Writing', edit: 'Editing', read: 'Reading', find: 'Searching', shell: 'Preparing a command', browser: 'Preparing a web step', video: 'Preparing the render', brief: 'Planning the film', ask: 'Writing a question' };
+const PREP_VERB: Record<string, string> = { write: t("Writing"), edit: t("Editing"), read: t("Reading"), find: t("Searching"), shell: t("Preparing a command"), browser: t("Preparing a web step"), video: t("Preparing the render"), brief: t("Planning the film"), ask: t("Writing a question") };
 
 function prepTitle(s: Step): string {
   const file = fileOf(liveArgs((s.live ?? '').slice(0, 2000)).path?.trim());
-  const verb = PREP_VERB[s.name ?? ''] ?? (s.name ? `Preparing ${s.label ?? s.name}` : 'Preparing an action');
-  const what = file && (s.name === 'write' || s.name === 'edit' || s.name === 'read') ? ` ${file}` : s.name === 'write' || s.name === 'edit' ? ' a file' : '';
+  const verb = PREP_VERB[s.name ?? ''] ?? (s.name ? `Preparing ${s.label ?? s.name}` : t("Preparing an action"));
+  const what = file && (s.name === 'write' || s.name === 'edit' || s.name === 'read') ? ` ${file}` : s.name === 'write' || s.name === 'edit' ? t(" a file") : '';
   return `${verb}${what}…${s.chars ? ` ${Math.round(s.chars / 4)} tokens` : ''}`;
 }
 
-const titleOf = (s: Step): string => (s.status === 'prep' ? prepTitle(s) : s.status === 'question' ? 'Question' : summary(s));
+const titleOf = (s: Step): string => (s.status === 'prep' ? prepTitle(s) : s.status === 'question' ? t("Question") : summary(s));
 const contentOf = (s: Step): string => (s.status === 'prep' ? liveCode(s.live ?? '').text : s.status === 'ask' ? s.preview ?? '' : s.detail ?? '');
 const shapeOf = (s: Step): string => [s.status, s.kind, s.name, s.path ?? '', s.thumb ?? '', s.added ?? 0, s.removed ?? 0, s.ms ?? '', s.question ?? '', s.status === 'prep' ? '' : contentOf(s).length].join('|');
 
 export function patchToolRow(row: HTMLElement, s: Step): boolean {
   if (rowStep.get(row) !== s || rowShape.get(row) !== shapeOf(s)) return false;
   const title = row.querySelector(':scope > .tool-head > .tool-title');
-  const t = titleOf(s);
-  if (title && title.textContent !== t) title.textContent = t;
+  const ttl = titleOf(s);
+  if (title && title.textContent !== ttl) title.textContent = ttl;
   if (s.status === 'prep') {
     const { text, lines } = liveCode(s.live ?? '');
     rowText.set(row, text);
@@ -133,12 +134,12 @@ export function toolRow(s: Step, on: ToolHandlers): HTMLElement {
   const content = contentOf(s);
   let row: HTMLElement | null = null;
   const body = h('div', { class: 'tool-body' },
-    content ? (s.status === 'prep' ? codePre(liveCode(s.live ?? '').lines, 'tool-pre live') : detailEl(s, content)) : s.status === 'denied' ? h('div', { class: 'tool-note' }, 'You declined this action.') : h('div', { class: 'tool-note' }, s.status === 'done' ? 'No output.' : 'Working…'),
+    content ? (s.status === 'prep' ? codePre(liveCode(s.live ?? '').lines, 'tool-pre live') : detailEl(s, content)) : s.status === 'denied' ? h('div', { class: 'tool-note' }, t("You declined this action.")) : h('div', { class: 'tool-note' }, s.status === 'done' ? t("No output.") : t("Working…")),
     h('div', { class: 'tool-foot' },
       content || s.status === 'prep' ? copyButton(() => (row ? rowText.get(row) ?? content : content)) : null,
-      s.path && /\.html?$/i.test(s.path) && on.preview ? h('button', { class: 'copy-btn', type: 'button', onclick: () => on.preview!(s.path!) }, icon('globe', 14), h('span', null, 'Preview')) : null,
-      s.path ? h('button', { class: 'copy-btn', type: 'button', onclick: () => on.showItem(s.path!) }, icon('folder', 14), h('span', null, 'Show in folder')) : null,
-      s.kind === 'web' ? h('button', { class: 'copy-btn', type: 'button', onclick: () => on.showBrowser() }, icon('globe', 14), h('span', null, 'Show browser')) : null,
+      s.path && /\.html?$/i.test(s.path) && on.preview ? h('button', { class: 'copy-btn', type: 'button', onclick: () => on.preview!(s.path!) }, icon('globe', 14), h('span', null, t("Preview"))) : null,
+      s.path ? h('button', { class: 'copy-btn', type: 'button', onclick: () => on.showItem(s.path!) }, icon('folder', 14), h('span', null, t("Show in folder"))) : null,
+      s.kind === 'web' ? h('button', { class: 'copy-btn', type: 'button', onclick: () => on.showBrowser() }, icon('globe', 14), h('span', null, t("Show browser"))) : null,
     ),
   );
   const open = openRows.has(s) && s.status !== 'question' || s.status === 'ask' || (s.status === 'error' && !!s.detail);
@@ -166,18 +167,18 @@ export function toolRow(s: Step, on: ToolHandlers): HTMLElement {
 function finishRow(row: HTMLElement, s: Step, on: ToolHandlers): HTMLElement {
   if (s.status === 'ask') {
     const act = s.args?.action;
-    const what = s.kind === 'exec' ? 'run this command' : s.kind === 'edit' ? (s.name === 'write' || s.name === 'write_file' ? 'write this file' : 'make this edit') : s.kind === 'web' ? (act === 'type' ? 'type this into the page' : act === 'click' ? 'click this on the page' : 'press this key on the page') : 'do this';
+    const what = s.kind === 'exec' ? t("run this command") : s.kind === 'edit' ? (s.name === 'write' || s.name === 'write_file' ? t("write this file") : t("make this edit")) : s.kind === 'web' ? (act === 'type' ? t("type this into the page") : act === 'click' ? t("click this on the page") : t("press this key on the page")) : t("do this");
     row.append(
       h('div', { class: 'tool-ask' },
         h('span', { class: 'ask-text' }, `Allow the AI to ${what}?`),
-        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => on.decide(s, false, false) }, 'Deny'),
-        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', title: 'Allow this kind of action for the rest of this chat', onclick: () => on.decide(s, true, true) }, 'Allow for this chat'),
-        h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => on.decide(s, true, false) }, 'Allow'),
+        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => on.decide(s, false, false) }, t("Deny")),
+        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', title: t("Allow this kind of action for the rest of this chat"), onclick: () => on.decide(s, true, true) }, t("Allow for this chat")),
+        h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => on.decide(s, true, false) }, t("Allow")),
       ),
     );
   }
   if (s.status === 'question') {
-    const input = h('input', { class: 'ask-input', type: 'text', placeholder: 'Type your answer…' }) as HTMLInputElement;
+    const input = h('input', { class: 'ask-input', type: 'text', placeholder: t("Type your answer…") }) as HTMLInputElement;
     const sendIt = () => {
       const v = input.value.trim();
       if (v) on.answer(s, v);
@@ -185,7 +186,7 @@ function finishRow(row: HTMLElement, s: Step, on: ToolHandlers): HTMLElement {
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') sendIt();
     });
-    row.append(h('div', { class: 'tool-ask question' }, h('div', { class: 'ask-q' }, s.question ?? ''), h('div', { class: 'ask-line' }, input, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: sendIt }, 'Send'))));
+    row.append(h('div', { class: 'tool-ask question' }, h('div', { class: 'ask-q' }, s.question ?? ''), h('div', { class: 'ask-line' }, input, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: sendIt }, t("Send")))));
     setTimeout(() => input.focus(), 0);
   }
   return row;
@@ -205,7 +206,7 @@ const actionOf = (s: Step): string => s.args?.action ?? (s.name === 'web_search'
 export function groupTitle(ss: Step[]): string {
   const parts: string[] = [];
   const vids = ss.filter((s) => s.kind === 'video' && s.status === 'done' && s.args?.action !== 'play');
-  if (vids.length) parts.push(`made ${fileOf(vids[vids.length - 1].path) || 'a video'}`);
+  if (vids.length) parts.push(`made ${fileOf(vids[vids.length - 1].path) || t("a video")}`);
   const web = ss.filter((s) => s.kind === 'web');
   if (web.length) {
     const searches = web.filter((s) => actionOf(s) === 'search').map((s) => s.args?.query ?? s.args?.text ?? '');
@@ -216,7 +217,7 @@ export function groupTitle(ss: Step[]): string {
     if (searches.length) parts.push(`searched the web for “${searches[0]}”${searches.length > 1 ? ` and ${searches.length - 1} more` : ''}`);
     if (hosts.length) parts.push(`opened ${hosts[0]}${hosts.length > 1 ? ` and ${hosts.length - 1} more site${hosts.length > 2 ? 's' : ''}` : ''} in browser`);
     if (pages.length) parts.push(`opened ${pages.length === 1 ? pages[0] : `${pages.length} pages`} in browser`);
-    if (!parts.length) parts.push('used the browser');
+    if (!parts.length) parts.push(t("used the browser"));
   }
   const edits = ss.filter((s) => s.kind === 'edit');
   if (edits.length) {
@@ -227,22 +228,22 @@ export function groupTitle(ss: Step[]): string {
   const reads = ss.filter((s) => s.kind === 'read');
   if (reads.length) {
     const files = [...new Set(reads.map((s) => fileOf(s.args?.path)))].filter(Boolean);
-    parts.push(files.length === 1 && reads.length === 1 ? `read ${files[0]}` : reads.every((s) => s.name === 'find' || s.name === 'grep' || s.name === 'search_files') ? 'searched your files' : `looked through ${reads.length} files`);
+    parts.push(files.length === 1 && reads.length === 1 ? `read ${files[0]}` : reads.every((s) => s.name === 'find' || s.name === 'grep' || s.name === 'search_files') ? t("searched your files") : `looked through ${reads.length} files`);
   }
   const exec = ss.filter((s) => s.kind === 'exec');
-  if (exec.length) parts.push(exec.length === 1 ? 'ran a command' : `ran ${exec.length} commands`);
+  if (exec.length) parts.push(exec.length === 1 ? t("ran a command") : `ran ${exec.length} commands`);
   const pc = ss.filter((s) => s.kind === 'pc' && s.status === 'done');
   if (pc.length) {
     const opened = [...new Set(pc.filter((s) => s.args?.action === 'open').map((s) => s.args?.app ?? s.args?.text ?? '').filter(Boolean))];
-    if (opened.length) parts.push(`opened ${opened.slice(0, 2).join(' and ')}`);
+    if (opened.length) parts.push(`opened ${opened.slice(0, 2).join(t(" and "))}`);
     parts.push(`took ${pc.length} action${pc.length === 1 ? '' : 's'} on your ${PC}`);
   }
   const skills = ss.filter((s) => s.kind === 'skill');
   if (skills.length) parts.push(skills.length === 1 ? `loaded the skill ${skills[0].label ?? ''}` : `loaded ${skills.length} skills`);
   const ask = ss.filter((s) => s.kind === 'ask');
-  if (ask.length) parts.push('asked you a question');
-  const t = parts.slice(0, 3).join(', ');
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  if (ask.length) parts.push(t("asked you a question"));
+  const joined = parts.slice(0, 3).join(', ');
+  return joined.charAt(0).toUpperCase() + joined.slice(1);
 }
 
 interface GroupLook {

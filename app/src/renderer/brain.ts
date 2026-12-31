@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { t } from './i18n.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -95,7 +96,7 @@ export function brain(kind: 'dense' | 'moe', size: number, live = false): SVGSVG
 
 export function kindTag(moe: boolean | null | undefined): HTMLElement | null {
   if (moe === null || moe === undefined) return null;
-  return h('span', { class: `kind ${moe ? 'moe' : 'dense'}`, title: moe ? 'Mixture of experts: only a few parts work on each word' : 'Dense: the whole model works on each word' }, brain(moe ? 'moe' : 'dense', 17) as unknown as Node, moe ? 'MoE' : 'Dense');
+  return h('span', { class: `kind ${moe ? 'moe' : 'dense'}`, title: moe ? t("Mixture of experts: only a few parts work on each word") : t("Dense: the whole model works on each word") }, brain(moe ? 'moe' : 'dense', 17) as unknown as Node, moe ? t("MoE") : t("Dense"));
 }
 
 export function kindsCard(open: boolean, toggle: (open: boolean) => void): HTMLElement {
@@ -106,15 +107,15 @@ export function kindsCard(open: boolean, toggle: (open: boolean) => void): HTMLE
       ...lines.map((l) => h('div', { class: 'kd-line' }, l)),
     );
   const body = h('div', { class: 'kd-body' },
-    side('dense', 'Dense', 'Example: Qwen 3.8', ['The whole brain lights up', 'Must fit on GPU to be fast']),
-    side('moe', 'Mixture of experts', 'Example: Qwen 4', ['Small part of the brain lights up', 'Fast without fitting on GPU']),
+    side('dense', t("Dense"), t("Example: Qwen 3.8"), [t("The whole brain lights up"), t("Must fit on GPU to be fast")]),
+    side('moe', t("Mixture of experts"), t("Example: Qwen 4"), [t("Small part of the brain lights up"), t("Fast without fitting on GPU")]),
   );
-  const btn = h('button', { class: 'kd-head', type: 'button', 'aria-expanded': String(open) }, h('span', null, 'Two kinds of models'), h('span', { class: 'kd-word' }, open ? 'Hide' : 'Show'));
+  const btn = h('button', { class: 'kd-head', type: 'button', 'aria-expanded': String(open) }, h('span', null, t("Two kinds of models")), h('span', { class: 'kd-word' }, open ? t("Hide") : t("Show")));
   const card = h('div', { class: `card kd ${open ? '' : 'shut'}` }, btn, body);
   btn.addEventListener('click', () => {
     const on = card.classList.toggle('shut') === false;
     btn.setAttribute('aria-expanded', String(on));
-    btn.querySelector('.kd-word')!.textContent = on ? 'Hide' : 'Show';
+    btn.querySelector('.kd-word')!.textContent = on ? t("Hide") : t("Show");
     toggle(on);
   });
   return card;

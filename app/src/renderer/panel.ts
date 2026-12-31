@@ -1,6 +1,7 @@
 import { fmt, h, icon } from './dom.js';
 import { codePre, commandLines, outputLines, paint, stepLines } from './code.js';
 import * as store from './store.js';
+import { t } from './i18n.js';
 
 export type PanelTab = 'tasks' | 'terminal' | 'browser' | 'context' | 'media';
 
@@ -109,11 +110,11 @@ export interface PanelDeps {
 }
 
 const TABS: [PanelTab, string, string][] = [
-  ['tasks', 'layers', 'Tasks'],
-  ['terminal', 'terminal', 'Terminal'],
-  ['browser', 'globe', 'Browser'],
+  ['tasks', 'layers', t("Tasks")],
+  ['terminal', 'terminal', t("Terminal")],
+  ['browser', 'globe', t("Browser")],
   ['media', 'image', 'Media'],
-  ['context', 'gauge', 'Context'],
+  ['context', 'gauge', t("Context")],
 ];
 
 const clock = (s: number): string => {
@@ -139,7 +140,7 @@ function hostOf(url: string): { secure: boolean; host: string; rest: string } {
     const u = new URL(url);
     if (u.protocol === 'file:') {
       const parts = decodeURIComponent(u.pathname).split('/').filter(Boolean);
-      return { secure: true, host: 'Local file', rest: ` · ${parts.slice(-2).join('/')}` };
+      return { secure: true, host: t("Local file"), rest: ` · ${parts.slice(-2).join('/')}` };
     }
     return { secure: u.protocol === 'https:', host: u.hostname.replace(/^www\./, ''), rest: `${u.pathname === '/' ? '' : u.pathname}${u.search}` };
   } catch {
@@ -159,9 +160,9 @@ export function createPanel(deps: PanelDeps) {
   let followTerm = true;
 
   const tabsEl = h('div', { class: 'sp-tabs', role: 'tablist' });
-  const closeBtn = h('button', { class: 'sp-close', type: 'button', title: 'Close panel', onclick: () => setOpen(false) }, icon('close', 15));
+  const closeBtn = h('button', { class: 'sp-close', type: 'button', title: t("Close panel"), onclick: () => setOpen(false) }, icon('close', 15));
   const body = h('div', { class: 'sp-body' });
-  const grip = h('div', { class: 'sp-grip', title: 'Drag to resize' });
+  const grip = h('div', { class: 'sp-grip', title: t("Drag to resize") });
   const el = h('aside', { class: 'side-panel hidden' }, grip, h('div', { class: 'sp-head' }, tabsEl, closeBtn), body);
   el.style.setProperty('--sp-w', `${width}px`);
 
@@ -258,56 +259,56 @@ export function createPanel(deps: PanelDeps) {
   const KIND_IC: Record<string, string> = { read: 'file', edit: 'edit', exec: 'terminal', web: 'globe', ask: 'info', video: 'film', other: 'agent' };
   function renderTasks(): HTMLElement {
     const list = deps.tasks().sort((a, b) => b.started - a.started);
-    if (!list.length) return empty('layers', 'No tasks yet', 'When the AI works with your files, runs commands or browses, the work shows up here. You can stop anything that is still running.');
+    if (!list.length) return empty('layers', t("No tasks yet"), t("When the AI works with your files, runs commands or browses, the work shows up here. You can stop anything that is still running."));
     const running = list.filter((t) => t.state === 'running');
     const done = list.filter((t) => t.state !== 'running');
-    const row = (t: PanelTask) => {
-      const live = t.state === 'running';
-      const meta = t.kind === 'agent'
-        ? `${t.actions ?? 0} action${t.actions === 1 ? '' : 's'}${t.files ? ` · ${t.files} file${t.files === 1 ? '' : 's'}` : ''}`
-        : live ? 'Running in the background' : t.state === 'stopped' ? 'Stopped' : `Exit code ${t.exit ?? '?'}`;
-      const delta = t.kind === 'agent' && ((t.added ?? 0) + (t.removed ?? 0) > 0) ? h('span', { class: 'tool-delta' }, h('span', { class: 'plus' }, `+${t.added ?? 0}`), h('span', { class: 'minus' }, `−${t.removed ?? 0}`)) : null;
-      const open = expanded.has(t.id);
+    const row = (task: PanelTask) => {
+      const live = task.state === 'running';
+      const meta = task.kind === 'agent'
+        ? `${task.actions ?? 0} action${task.actions === 1 ? '' : 's'}${task.files ? ` · ${task.files} file${task.files === 1 ? '' : 's'}` : ''}`
+        : live ? t("Running in the background") : task.state === 'stopped' ? t("Stopped") : `Exit code ${task.exit ?? '?'}`;
+      const delta = task.kind === 'agent' && ((task.added ?? 0) + (task.removed ?? 0) > 0) ? h('span', { class: 'tool-delta' }, h('span', { class: 'plus' }, `+${task.added ?? 0}`), h('span', { class: 'minus' }, `−${task.removed ?? 0}`)) : null;
+      const open = expanded.has(task.id);
       const stop = (e: Event) => e.stopPropagation();
-      const card = h('div', { class: `sp-task ${live ? 'live' : t.state} ${open ? 'open' : ''}` },
-        h('div', { class: 'sp-task-top', role: 'button', tabindex: '0', title: t.kind === 'agent' ? 'Show what the AI did' : 'Show output',
+      const card = h('div', { class: `sp-task ${live ? 'live' : task.state} ${open ? 'open' : ''}` },
+        h('div', { class: 'sp-task-top', role: 'button', tabindex: '0', title: task.kind === 'agent' ? t("Show what the AI did") : t("Show output"),
           onclick: () => {
-            if (t.kind === 'shell') {
-              deps.fetchOutput(t.id);
+            if (task.kind === 'shell') {
+              deps.fetchOutput(task.id);
               setTab('terminal');
               return;
             }
-            if (open) expanded.delete(t.id);
-            else expanded.add(t.id);
+            if (open) expanded.delete(task.id);
+            else expanded.add(task.id);
             render();
           } },
-          h('div', { class: 'sp-task-ic' }, live ? h('span', { class: 'spinner-sm' }) : icon(t.kind === 'agent' ? KIND_IC[['edit', 'exec', 'web', 'read', 'ask'].find((k) => t.steps?.some((s) => s.kind === k)) ?? 'other'] ?? 'agent' : 'terminal', 15)),
+          h('div', { class: 'sp-task-ic' }, live ? h('span', { class: 'spinner-sm' }) : icon(task.kind === 'agent' ? KIND_IC[['edit', 'exec', 'web', 'read', 'ask'].find((k) => task.steps?.some((s) => s.kind === k)) ?? 'other'] ?? 'agent' : 'terminal', 15)),
           h('div', { class: 'sp-task-main' },
-            h('div', { class: 'sp-task-title', title: t.title }, t.title),
-            t.last ? h('div', { class: 'sp-task-last', title: t.last }, t.last) : null,
-            h('div', { class: 'sp-task-meta' }, h('span', null, meta), delta, live ? h('span', { class: 'sp-task-time', 'data-since': String(t.started) }) : (t.ended ?? 0) - t.started >= 1000 ? h('span', { class: 'sp-task-time' }, ago((t.ended ?? Date.now()) - t.started)) : h('span', { class: 'sp-task-time' }, new Date(t.started).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))),
+            h('div', { class: 'sp-task-title', title: task.title }, task.title),
+            task.last ? h('div', { class: 'sp-task-last', title: task.last }, task.last) : null,
+            h('div', { class: 'sp-task-meta' }, h('span', null, meta), delta, live ? h('span', { class: 'sp-task-time', 'data-since': String(task.started) }) : (task.ended ?? 0) - task.started >= 1000 ? h('span', { class: 'sp-task-time' }, ago((task.ended ?? Date.now()) - task.started)) : h('span', { class: 'sp-task-time' }, new Date(task.started).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))),
           ),
           h('div', { class: 'sp-task-acts', onclick: stop },
-            t.kind === 'agent' && t.chatId ? h('button', { class: 'sp-icon-btn', type: 'button', title: 'Open this reply in the chat', onclick: () => deps.openChat(t.chatId!, t.msgIndex) }, icon('chat', 14)) : null,
-            live ? h('button', { class: 'sp-stop', type: 'button', title: 'Stop', onclick: () => deps.stopTask(t) }, icon('stop', 12), h('span', null, 'Stop')) : null,
+            task.kind === 'agent' && task.chatId ? h('button', { class: 'sp-icon-btn', type: 'button', title: t("Open this reply in the chat"), onclick: () => deps.openChat(task.chatId!, task.msgIndex) }, icon('chat', 14)) : null,
+            live ? h('button', { class: 'sp-stop', type: 'button', title: t("Stop"), onclick: () => deps.stopTask(task) }, icon('stop', 12), h('span', null, t("Stop"))) : null,
           ),
-          t.kind === 'agent' ? h('span', { class: 'sp-task-chev' }, icon('chevron', 13)) : null,
+          task.kind === 'agent' ? h('span', { class: 'sp-task-chev' }, icon('chevron', 13)) : null,
         ),
-        open && t.steps?.length
+        open && task.steps?.length
           ? h('div', { class: 'sp-steps' },
-              ...t.steps.flatMap((s, i) => {
-                const k = `${t.id}:${i}`;
+              ...task.steps.flatMap((s, i) => {
+                const k = `${task.id}:${i}`;
                 const has = !!s.detail?.trim();
                 const shown = has && openSteps.has(k);
                 const halt = (e: Event) => e.stopPropagation();
-                const row = h('div', { class: `sp-step s-${s.status} ${has ? 'has-detail' : ''} ${shown ? 'open' : ''}`, title: has ? 'Show what this step did' : s.title,
+                const row = h('div', { class: `sp-step s-${s.status} ${has ? 'has-detail' : ''} ${shown ? 'open' : ''}`, title: has ? t("Show what this step did") : s.title,
                   onclick: has ? () => { if (shown) openSteps.delete(k); else openSteps.add(k); render(); } : undefined },
                   h('span', { class: 'sp-step-ic' }, s.status === 'running' || s.status === 'pending' || s.status === 'prep' ? h('span', { class: 'spinner-xs' }) : icon(KIND_IC[s.kind] ?? 'agent', 13)),
                   h('span', { class: 'sp-step-title' }, s.title),
                   (s.added ?? 0) + (s.removed ?? 0) > 0 ? h('span', { class: 'tool-delta' }, h('span', { class: 'plus' }, `+${s.added ?? 0}`), h('span', { class: 'minus' }, `−${s.removed ?? 0}`)) : null,
-                  s.path && /\.html?$/i.test(s.path) ? h('button', { class: 'sp-icon-btn sm', type: 'button', title: 'Preview in the browser tab', onclick: (e: Event) => { halt(e); void window.lmx.browserNav('preview', s.path!).then(() => setTab('browser')); } }, icon('globe', 12)) : null,
-                  s.path && /\.(mp4|webm|mov|m4v)$/i.test(s.path) && deps.playVideo ? h('button', { class: 'sp-icon-btn sm', type: 'button', title: 'Play in the Media tab', onclick: (e: Event) => { halt(e); deps.playVideo!(s.path!); } }, icon('play', 12)) : null,
-                  s.path ? h('button', { class: 'sp-icon-btn sm', type: 'button', title: 'Show in folder', onclick: (e: Event) => { halt(e); deps.showItem(s.path!); } }, icon('folder', 12)) : null,
+                  s.path && /\.html?$/i.test(s.path) ? h('button', { class: 'sp-icon-btn sm', type: 'button', title: t("Preview in the browser tab"), onclick: (e: Event) => { halt(e); void window.lmx.browserNav('preview', s.path!).then(() => setTab('browser')); } }, icon('globe', 12)) : null,
+                  s.path && /\.(mp4|webm|mov|m4v)$/i.test(s.path) && deps.playVideo ? h('button', { class: 'sp-icon-btn sm', type: 'button', title: t("Play in the Media tab"), onclick: (e: Event) => { halt(e); deps.playVideo!(s.path!); } }, icon('play', 12)) : null,
+                  s.path ? h('button', { class: 'sp-icon-btn sm', type: 'button', title: t("Show in folder"), onclick: (e: Event) => { halt(e); deps.showItem(s.path!); } }, icon('folder', 12)) : null,
                   s.status === 'error' || s.status === 'denied' ? h('span', { class: 'sp-step-bad' }, icon('close', 11)) : null,
                   has ? h('span', { class: 'sp-step-chev' }, icon('chevron', 12)) : null,
                 );
@@ -333,7 +334,7 @@ export function createPanel(deps: PanelDeps) {
   });
   function renderTerminal(): HTMLElement {
     const list = deps.terminal();
-    if (!list.length) return empty('terminal', 'Nothing here yet', 'Everything the AI does in this chat shows up here like a terminal log: commands with their output, files it reads and writes, and pages it opens.');
+    if (!list.length) return empty('terminal', t("Nothing here yet"), t("Everything the AI does in this chat shows up here like a terminal log: commands with their output, files it reads and writes, and pages it opens."));
     const out = (e: TermEntry) => (e.kind === 'exec' ? codePre(outputLines(e.output, e.command), 'term-out') : codePre(stepLines(e, e.output, !!e.diff), 'term-out'));
     const termText = (e: TermEntry) => {
       const el = h('span', { class: 'term-text code-lines' });
@@ -349,9 +350,9 @@ export function createPanel(deps: PanelDeps) {
             h('span', { class: 'term-prompt' }, e.kind && e.kind !== 'exec' ? '›' : '❯'),
             termText(e),
             live ? h('span', { class: 'spinner-sm' }) : null,
-            e.task && live ? h('button', { class: 'term-stop', type: 'button', title: 'Stop this command', onclick: () => deps.stopTask({ id: e.task!, title: e.command, kind: 'shell', started: 0, state: 'running' }) }, icon('stop', 11)) : null,
+            e.task && live ? h('button', { class: 'term-stop', type: 'button', title: t("Stop this command"), onclick: () => deps.stopTask({ id: e.task!, title: e.command, kind: 'shell', started: 0, state: 'running' }) }, icon('stop', 11)) : null,
           ),
-          e.output ? out(e) : e.status === 'ask' ? h('div', { class: 'term-note' }, 'Waiting for your OK in the chat…') : e.status === 'denied' ? h('div', { class: 'term-note' }, 'You declined this command.') : null,
+          e.output ? out(e) : e.status === 'ask' ? h('div', { class: 'term-note' }, t("Waiting for your OK in the chat…")) : e.status === 'denied' ? h('div', { class: 'term-note' }, t("You declined this command.")) : null,
           e.footer ? h('div', { class: 'term-foot' }, e.footer) : null,
         );
       }),
@@ -363,43 +364,43 @@ export function createPanel(deps: PanelDeps) {
   function renderBrowser(): HTMLElement {
     const cur = browser.tabs[browser.active];
     swap(bpTabs, [
-      ...browser.tabs.map((t, i) =>
-        h('div', { class: `bp-tab ${i === browser.active ? 'on' : ''}`, title: `${t.title}\n${t.url}`, onclick: () => void window.lmx.browserNav('switch', i) },
-          t.loading ? h('span', { class: 'spinner-xs' }) : icon('globe', 12),
-          h('span', { class: 'bp-tab-title' }, t.title || hostOf(t.url).host || 'New tab'),
-          h('button', { class: 'bp-tab-x', type: 'button', title: 'Close tab', onclick: (e: Event) => { e.stopPropagation(); void window.lmx.browserNav('close', i); } }, icon('close', 11)),
+      ...browser.tabs.map((tab, i) =>
+        h('div', { class: `bp-tab ${i === browser.active ? 'on' : ''}`, title: `${tab.title}\n${tab.url}`, onclick: () => void window.lmx.browserNav('switch', i) },
+          tab.loading ? h('span', { class: 'spinner-xs' }) : icon('globe', 12),
+          h('span', { class: 'bp-tab-title' }, tab.title || hostOf(tab.url).host || t("New tab")),
+          h('button', { class: 'bp-tab-x', type: 'button', title: t("Close tab"), onclick: (e: Event) => { e.stopPropagation(); void window.lmx.browserNav('close', i); } }, icon('close', 11)),
         ),
       ),
-      h('button', { class: 'bp-newtab', type: 'button', title: 'New tab', onclick: () => void window.lmx.browserNav('newtab') }, icon('plus', 13)),
+      h('button', { class: 'bp-newtab', type: 'button', title: t("New tab"), onclick: () => void window.lmx.browserNav('newtab') }, icon('plus', 13)),
     ]);
     bpTabs.classList.toggle('hidden', browser.tabs.length < 1);
     if (editingUrl) return bpWrap;
     const u = cur ? hostOf(cur.url) : null;
     const status = browser.busy
       ? h('span', { class: 'bp-status live' }, h('span', { class: 'sp-dot' }), `AI is ${browser.busy}`)
-      : cur ? h('span', { class: 'bp-status', title: 'Click into the page to use it yourself, for example to sign in' }, 'You can take over') : h('span');
+      : cur ? h('span', { class: 'bp-status', title: t("Click into the page to use it yourself, for example to sign in") }, t("You can take over")) : h('span');
     swap(bpBar, [
-      h('button', { class: 'sp-icon-btn', type: 'button', title: 'Back', disabled: !cur, onclick: () => void window.lmx.browserNav('back') }, h('span', { class: 'mirror-x' }, icon('arrowRight', 14))),
-      h('button', { class: 'sp-icon-btn', type: 'button', title: 'Forward', disabled: !cur, onclick: () => void window.lmx.browserNav('forward') }, icon('arrowRight', 14)),
-      h('button', { class: 'sp-icon-btn', type: 'button', title: 'Reload', disabled: !cur, onclick: () => void window.lmx.browserNav('reload') }, icon('refresh', 14)),
+      h('button', { class: 'sp-icon-btn', type: 'button', title: t("Back"), disabled: !cur, onclick: () => void window.lmx.browserNav('back') }, h('span', { class: 'mirror-x' }, icon('arrowRight', 14))),
+      h('button', { class: 'sp-icon-btn', type: 'button', title: t("Forward"), disabled: !cur, onclick: () => void window.lmx.browserNav('forward') }, icon('arrowRight', 14)),
+      h('button', { class: 'sp-icon-btn', type: 'button', title: t("Reload"), disabled: !cur, onclick: () => void window.lmx.browserNav('reload') }, icon('refresh', 14)),
       urlPill(cur?.url ?? '', u),
       status,
     ]);
-    swap(bpView, browser.tabs.length ? [] : [empty('globe', 'Nothing open yet', 'When the AI uses the web, the page shows up here live. Click into it any time to take over, for example to sign in or finish a check.')]);
+    swap(bpView, browser.tabs.length ? [] : [empty('globe', t("Nothing open yet"), t("When the AI uses the web, the page shows up here live. Click into it any time to take over, for example to sign in or finish a check."))]);
     return bpWrap;
   }
 
   let editingUrl = false;
   function urlPill(url: string, u: { secure: boolean; host: string; rest: string } | null): HTMLElement {
-    const pill = h('div', { class: 'bp-url', title: url ? `${url}\nClick to type an address or search` : 'Type an address or search', role: 'button', tabindex: '0' },
+    const pill = h('div', { class: 'bp-url', title: url ? `${url}\nClick to type an address or search` : t("Type an address or search"), role: 'button', tabindex: '0' },
       u ? h('span', { class: `bp-lock ${u.secure ? 'ok' : ''}` }, icon(u.secure ? 'check' : 'info', 11)) : icon('search', 12),
-      u ? h('span', { class: 'bp-host' }, u.host) : h('span', { class: 'bp-host muted' }, 'Search or type an address'),
+      u ? h('span', { class: 'bp-host' }, u.host) : h('span', { class: 'bp-host muted' }, t("Search or type an address")),
       u?.rest ? h('span', { class: 'bp-rest' }, u.rest) : null,
     );
     const edit = () => {
       editingUrl = true;
       sigs.delete(bpBar);
-      const input = h('input', { class: 'bp-url-input', type: 'text', spellcheck: 'false', value: url, placeholder: 'Search or type an address' }) as HTMLInputElement;
+      const input = h('input', { class: 'bp-url-input', type: 'text', spellcheck: 'false', value: url, placeholder: t("Search or type an address") }) as HTMLInputElement;
       const done = (go: boolean) => {
         if (!editingUrl) return;
         editingUrl = false;
@@ -445,19 +446,19 @@ export function createPanel(deps: PanelDeps) {
         h('div', { class: 'cx-ring-wrap' }, ring(frac, 112, 9), h('div', { class: 'cx-ring-mid' }, h('div', { class: 'cx-pct' }, `${fmt(frac * 100)}%`), h('div', { class: 'cx-pct-sub' }, 'used'))),
         h('div', { class: 'cx-hero-text' },
           h('div', { class: 'cx-big' }, `${k(c.used)} of ${k(c.total)} tokens`),
-          h('div', { class: 'cx-small' }, c.compacted && !c.used ? 'This chat was compacted. The summary carries over.' : `${fmt(Math.max(0, c.total - c.used))} tokens free for this chat`),
+          h('div', { class: 'cx-small' }, c.compacted && !c.used ? t("This chat was compacted. The summary carries over.") : `${fmt(Math.max(0, c.total - c.used))} tokens free for this chat`),
         ),
       ),
       h('div', { class: 'cx-grid' },
-        stat('Model', c.model, c.loaded ? 'Loaded' : 'Loads on your next message'),
-        stat('Prompt cache', reuse === null ? '—' : `${reuse}%`, reuse === null ? 'After the next reply' : `${fmt(c.reused ?? 0)} of ${fmt(c.prompt ?? 0)} tokens reused`),
-        stat('Speed', c.speed ? `${fmt(c.speed, 1)} tok/s` : '—', 'Last reply'),
-        stat('Messages', String(c.messages), c.compacted ? 'Older ones compacted' : 'In this chat'),
-        stat('RAM in use', gb(c.ram_mb)),
-        stat('VRAM in use', gb(c.vram_mb)),
+        stat(t("Model"), c.model, c.loaded ? t("Loaded") : t("Loads on your next message")),
+        stat(t("Prompt cache"), reuse === null ? '—' : `${reuse}%`, reuse === null ? t("After the next reply") : `${fmt(c.reused ?? 0)} of ${fmt(c.prompt ?? 0)} tokens reused`),
+        stat(t("Speed"), c.speed ? `${fmt(c.speed, 1)} tok/s` : '—', t("Last reply")),
+        stat(t("Messages"), String(c.messages), c.compacted ? t("Older ones compacted") : t("In this chat")),
+        stat(t("RAM in use"), gb(c.ram_mb)),
+        stat(t("VRAM in use"), gb(c.vram_mb)),
       ),
       h('div', { class: 'cx-compact' },
-        h('div', { class: 'cx-compact-text' }, h('div', { class: 'cx-compact-title' }, 'Compact this chat'), h('div', { class: 'cx-small' }, 'Older messages become a short summary, so long chats keep going fast with room to spare.')),
+        h('div', { class: 'cx-compact-text' }, h('div', { class: 'cx-compact-title' }, t("Compact this chat")), h('div', { class: 'cx-small' }, t("Older messages become a short summary, so long chats keep going fast with room to spare."))),
         h('button', { class: 'btn btn-sm btn-ghost', type: 'button', disabled: !c.canCompact, onclick: () => deps.compact() }, icon('compress', 14), 'Compact'),
       ),
     );
@@ -466,9 +467,9 @@ export function createPanel(deps: PanelDeps) {
   let video: PanelVideo | null = null;
   const vidEl = h('video', { class: 'vp-video', controls: true, playsinline: true, preload: 'auto' }) as HTMLVideoElement;
   const vpTime = h('span', { class: 'vp-time' }, '0:00.00');
-  const vpPlay = h('button', { class: 'sp-icon-btn', type: 'button', title: 'Play or pause (Space)' }, icon('play', 14)) as HTMLButtonElement;
+  const vpPlay = h('button', { class: 'sp-icon-btn', type: 'button', title: t("Play or pause (Space)") }, icon('play', 14)) as HTMLButtonElement;
   const vpLoop = h('button', { class: 'sp-icon-btn', type: 'button', title: 'Loop' }, icon('repeat', 14)) as HTMLButtonElement;
-  const vpSpeed = h('select', { class: 'vp-speed', title: 'Playback speed' }, ...[0.25, 0.5, 1, 1.5, 2].map((r) => h('option', { value: String(r), selected: r === 1 }, `${r}×`))) as HTMLSelectElement;
+  const vpSpeed = h('select', { class: 'vp-speed', title: t("Playback speed") }, ...[0.25, 0.5, 1, 1.5, 2].map((r) => h('option', { value: String(r), selected: r === 1 }, `${r}×`))) as HTMLSelectElement;
   const vpInfo = h('div', { class: 'vp-info' });
   const step = (dir: number) => {
     if (!video) return;
@@ -496,15 +497,15 @@ export function createPanel(deps: PanelDeps) {
     if (open && tab === 'media') renderVideo();
   });
   vidEl.addEventListener('error', () => {
-    if (video) vpInfo.replaceChildren(h('div', { class: 'vp-name' }, video.name), h('div', { class: 'vp-meta bad' }, 'This video could not be played. The file may have been moved or deleted.'));
+    if (video) vpInfo.replaceChildren(h('div', { class: 'vp-name' }, video.name), h('div', { class: 'vp-meta bad' }, t("This video could not be played. The file may have been moved or deleted.")));
   });
   const imgEl = h('img', { class: 'vp-img', alt: '' }) as HTMLImageElement;
   const vpStage = h('div', { class: 'vp-stage' }, vidEl, imgEl);
-  const folderBtn = h('button', { class: 'sp-icon-btn', type: 'button', title: 'Show in folder', onclick: () => video && deps.showItem(video.path) }, icon('folder', 14));
+  const folderBtn = h('button', { class: 'sp-icon-btn', type: 'button', title: t("Show in folder"), onclick: () => video && deps.showItem(video.path) }, icon('folder', 14));
   const vpBar = h('div', { class: 'vp-bar' },
-    h('button', { class: 'sp-icon-btn', type: 'button', title: 'Previous frame (←)', onclick: () => step(-1) }, icon('stepback', 14)),
+    h('button', { class: 'sp-icon-btn', type: 'button', title: t("Previous frame (←)"), onclick: () => step(-1) }, icon('stepback', 14)),
     vpPlay,
-    h('button', { class: 'sp-icon-btn', type: 'button', title: 'Next frame (→)', onclick: () => step(1) }, icon('stepfwd', 14)),
+    h('button', { class: 'sp-icon-btn', type: 'button', title: t("Next frame (→)"), onclick: () => step(1) }, icon('stepfwd', 14)),
     vpTime,
     h('span', { class: 'vp-spacer' }),
     vpSpeed,
@@ -513,8 +514,8 @@ export function createPanel(deps: PanelDeps) {
   );
   const imBar = h('div', { class: 'vp-bar' },
     h('span', { class: 'vp-spacer' }),
-    h('button', { class: 'sp-icon-btn', type: 'button', title: 'Copy image', onclick: () => video && deps.copyImage?.(video.path) }, icon('copy', 14)),
-    h('button', { class: 'sp-icon-btn', type: 'button', title: 'Show in folder', onclick: () => video && deps.showItem(video.path) }, icon('folder', 14)),
+    h('button', { class: 'sp-icon-btn', type: 'button', title: t("Copy image"), onclick: () => video && deps.copyImage?.(video.path) }, icon('copy', 14)),
+    h('button', { class: 'sp-icon-btn', type: 'button', title: t("Show in folder"), onclick: () => video && deps.showItem(video.path) }, icon('folder', 14)),
   );
   const vpRecent = h('div', { class: 'vp-recent' });
   const vpWrap = h('div', { class: 'vp', tabindex: '0' }, vpStage, vpBar, imBar, vpInfo, vpRecent);
@@ -538,7 +539,7 @@ export function createPanel(deps: PanelDeps) {
       return;
     }
     vpRecent.replaceChildren(
-      h('div', { class: 'sp-label' }, 'Recent'),
+      h('div', { class: 'sp-label' }, t("Recent")),
       h('div', { class: 'vp-grid' },
         ...list.map((m) => {
           const img = h('img', { alt: '' }) as HTMLImageElement;
@@ -576,7 +577,7 @@ export function createPanel(deps: PanelDeps) {
   function renderVideo(): HTMLElement {
     if (!video) {
       const recent = deps.media?.() ?? [];
-      if (!recent.length) return empty('image', 'No media yet', 'Images and videos you make show up here. Videos play with frame-by-frame stepping.');
+      if (!recent.length) return empty('image', t("No media yet"), t("Images and videos you make show up here. Videos play with frame-by-frame stepping."));
       renderRecent();
       if (vpRecent.parentNode !== vpRecentWrap) vpRecentWrap.append(vpRecent);
       return vpRecentWrap;
@@ -590,7 +591,7 @@ export function createPanel(deps: PanelDeps) {
     imBar.classList.toggle('hidden', !isImg);
     vpInfo.replaceChildren(
       h('div', { class: 'vp-name', title: video.path }, video.name),
-      h('div', { class: 'vp-meta' }, (isImg ? [`${video.width}×${video.height}`, mb] : [`${video.width}×${video.height}`, `${video.fps} fps`, `${video.duration.toFixed(1)} s`, mb, video.codec ?? '', video.audio === false ? 'No sound' : video.audio ? 'With music' : '']).filter(Boolean).join(' · ')),
+      h('div', { class: 'vp-meta' }, (isImg ? [`${video.width}×${video.height}`, mb] : [`${video.width}×${video.height}`, `${video.fps} fps`, `${video.duration.toFixed(1)} s`, mb, video.codec ?? '', video.audio === false ? t("No sound") : video.audio ? t("With music") : '']).filter(Boolean).join(' · ')),
     );
     vpStage.style.aspectRatio = video.width && video.height ? `${video.width} / ${video.height}` : isImg ? '1 / 1' : '16 / 9';
     vpStage.classList.toggle('tall', video.height > video.width);

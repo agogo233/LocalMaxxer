@@ -40,6 +40,7 @@ import { ThemePref, setThemePref, themePref } from './theme.js';
 import * as store from './store.js';
 import { SkillUse, createSkills } from './skills.js';
 import { COMPACT_ASK, GO_ON, GO_ON_TOOLS, WRAP_UP, charsOf, lastPart, plainNotes, sound, summaryNote, digest, budget, type Pace } from './compact.js';
+import { t, getLang } from './i18n.js';
 
 interface Stats {
   tokens: number;
@@ -141,13 +142,13 @@ interface Chat {
 }
 
 const VIDEO_LENGTHS: { id: string; label: string; note: string }[] = [
-  { id: 'auto', label: 'Auto', note: '' },
-  { id: '5', label: '5 s', note: 'exactly 5 seconds (video.duration = 5): one or two quick shots' },
+  { id: 'auto', label: t("Auto"), note: '' },
+  { id: '5', label: '5 s', note: t("exactly 5 seconds (video.duration = 5): one or two quick shots") },
   { id: '10', label: '10 s', note: 'exactly 10 seconds (video.duration = 10)' },
   { id: '15', label: '15 s', note: 'exactly 15 seconds (video.duration = 15)' },
   { id: '30', label: '30 s', note: 'exactly 30 seconds (video.duration = 30)' },
   { id: '60', label: '60 s', note: 'exactly 60 seconds (video.duration = 60)' },
-  { id: 'custom', label: 'Custom', note: '' },
+  { id: 'custom', label: t("Custom"), note: '' },
 ];
 const customSecs = (v: string | undefined): number | null => {
   const n = Number(v);
@@ -181,26 +182,26 @@ const DAY = 86_400_000;
 const CTX_STEPS = [4096, 8192, 16384, 32768, 65536, 98304, 131072, 196608, 262144, 393216, 524288, 786432, 1048576];
 
 const GREETINGS: [number, number, string[]][] = [
-  [0, 5, ['Late night maxxing', 'Night owl maxxing', 'Burning the midnight oil?']],
-  [5, 9, ['Early coffee maxxing', 'Rise and maxx', 'Early bird maxxing']],
-  [9, 12, ['Ready for some local maxxing?', 'Morning maxxing', 'Fresh brain, fresh maxxing']],
-  [12, 17, ['Afternoon maxxing', 'Ready for some local maxxing?', 'Midday maxxing']],
-  [17, 22, ['Evening maxxing', 'Ready for some local maxxing?', 'After-hours maxxing']],
-  [22, 24, ['Late night maxxing', 'One more prompt?', 'Night shift maxxing']],
+  [0, 5, [t("Late night maxxing"), t("Night owl maxxing"), t("Burning the midnight oil?")]],
+  [5, 9, [t("Early coffee maxxing"), t("Rise and maxx"), t("Early bird maxxing")]],
+  [9, 12, [t("Ready for some local maxxing?"), t("Morning maxxing"), t("Fresh brain, fresh maxxing")]],
+  [12, 17, [t("Afternoon maxxing"), t("Ready for some local maxxing?"), t("Midday maxxing")]],
+  [17, 22, [t("Evening maxxing"), t("Ready for some local maxxing?"), t("After-hours maxxing")]],
+  [22, 24, [t("Late night maxxing"), t("One more prompt?"), t("Night shift maxxing")]],
 ];
 
 function greeting(): string {
   const hr = new Date().getHours();
-  const set = GREETINGS.find(([a, b]) => hr >= a && hr < b)?.[2] ?? ['Ready for some local maxxing?'];
+  const set = GREETINGS.find(([a, b]) => hr >= a && hr < b)?.[2] ?? [t("Ready for some local maxxing?")];
   return set[Math.floor(Math.random() * set.length)];
 }
 
 function groupLabel(ts: number): string {
   const startOfToday = new Date().setHours(0, 0, 0, 0);
-  if (ts >= startOfToday) return 'Today';
-  if (ts >= startOfToday - DAY) return 'Yesterday';
-  if (ts >= startOfToday - 7 * DAY) return 'Previous 7 days';
-  if (ts >= startOfToday - 30 * DAY) return 'Previous 30 days';
+  if (ts >= startOfToday) return t("Today");
+  if (ts >= startOfToday - DAY) return t("Yesterday");
+  if (ts >= startOfToday - 7 * DAY) return t("Previous 7 days");
+  if (ts >= startOfToday - 30 * DAY) return t("Previous 30 days");
   return new Date(ts).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
@@ -280,7 +281,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         void window.lmx.perf({ maxSpeed });
       }, 400);
     }
-    toast(`Maximum speed ${maxSpeed ? 'on' : 'off'}. ${later ? 'It starts when the current work is done.' : 'The engine restarted.'}`);
+    toast(`Maximum speed ${maxSpeed ? 'on' : 'off'}. ${later ? t("It starts when the current work is done.") : t("The engine restarted.")}`);
     renderModels();
   };
   void window.lmx.agentSettings().then((s) => {
@@ -403,7 +404,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const b = botHere();
     return (b && !isVideoChat() ? botModel(b) : null) ?? (isVideoChat() ? videoModel() ?? pickedModel() : pickedModel());
   };
-  const short = (m: ModelRec | null) => m?.short ?? m?.name ?? 'the model';
+  const short = (m: ModelRec | null) => m?.short ?? m?.name ?? t("the model");
   const haveModel = () => !!model() && isHere(model()!.id);
   const ctxSteps = () => CTX_STEPS.filter((s) => s <= (model()?.context_max_model ?? 32768));
   const ctxMax = () => model()?.context_max ?? 32768;
@@ -443,9 +444,9 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const dims = f.id === 'youtube' ? [1920, 1080] : f.id === 'square' ? [1080, 1080] : [1080, 1920];
     const parts = [`Format: ${f.note}. Use exactly video = { width: ${dims[0]}, height: ${dims[1]} } and lay every shot out for that shape (the app renders at this size).`];
     if (l?.note) parts.push(`Length: ${l.note}.`);
-    if (soundOff && !v) parts.push('Sound: off. Leave audio out completely: no music, no sound effects and no narration. The app renders the video silent.');
+    if (soundOff && !v) parts.push(t("Sound: off. Leave audio out completely: no music, no sound effects and no narration. The app renders the video silent."));
     else if (soundOff && v) parts.push(`Sound: off, narration only. No music and no sound effects. Narrator: the ${v.label} voice. Write a narration and put it in audio.voice = { voice: "${v.id}", lines: [[time, "line"], ...] }; show it with captions(ctx, W, H, t, audio.voice). Put nothing else in audio.`);
-    else parts.push(!v ? 'Narrator: none. Do not add a voice; tell the story with pictures, acting, music and sound, and put no text over the picture unless the user asks for it.' : `Narrator: the ${v.label} voice. Write a narration and put it in audio.voice = { voice: "${v.id}", lines: [[time, "line"], ...] }; show it with captions(ctx, W, H, t, audio.voice).`);
+    else parts.push(!v ? t("Narrator: none. Do not add a voice; tell the story with pictures, acting, music and sound, and put no text over the picture unless the user asks for it.") : `Narrator: the ${v.label} voice. Write a narration and put it in audio.voice = { voice: "${v.id}", lines: [[time, "line"], ...] }; show it with captions(ctx, W, H, t, audio.voice).`);
     return `Video settings the user picked in the app (follow them unless their message says otherwise): ${parts.join(' ')}`;
   };
 
@@ -507,7 +508,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   const headCtl = h('div', { class: 'head-ctl' });
   const ctxRing = h('button', { class: 'chip ctx-meter', type: 'button' });
   const compactBar = h('div', { class: 'compact-bar hidden' });
-  const tasksBtn = h('button', { class: 'tasks-btn', type: 'button', title: 'Show the side panel: tasks, terminal, browser and context' });
+  const tasksBtn = h('button', { class: 'tasks-btn', type: 'button', title: t("Show the side panel: tasks, terminal, browser and context") });
   const pickerMenu = h('div', { class: 'ctl-menu hidden' });
   const closePicker = () => {
     pickerMenu.classList.add('hidden');
@@ -520,7 +521,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   const makerOf = (id: string): string => variantsOf(id).find((v) => v.info?.maker)?.info?.maker ?? faceName(id);
   function modelList(close: () => void, loadNow: boolean): HTMLElement[] {
     const ready = ctx.plan.models.filter((m) => m.runs !== false && isHere(m.id) && (loadNow || !isVideoChat() || canVideo(m)));
-    if (!ready.length) return [h('div', { class: 'ctl-empty' }, !loadNow && isVideoChat() ? 'No Qwen model downloaded yet' : 'No models downloaded yet')];
+    if (!ready.length) return [h('div', { class: 'ctl-empty' }, !loadNow && isVideoChat() ? t("No Qwen model downloaded yet") : t("No models downloaded yet"))];
     return ready.flatMap((m) => {
       const vs = variantsOf(m.id).filter((v) => v.status === 'done');
       return (vs.length ? vs : [null]).map((v) => {
@@ -538,7 +539,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
             if (reload) loadModel(m.id);
             else if (loadNow && !loading && !answering()) loadModel(m.id);
           },
-        }, makerMark(makerOf(m.id), 22), h('span', { class: 'ctl-item-text' }, h('span', { class: 'ctl-item-name' }, m.name, m.vision ? h('span', { class: 'name-eye', 'data-tip': 'Understands pictures', 'aria-label': 'Understands pictures' }, icon('eye', 14)) : null), h('span', { class: 'ctl-item-sub' }, [bitsOf(v?.variant) ? `${bitsOf(v?.variant)}-bit` : v?.label, m.moe === undefined ? null : m.moe ? 'MoE' : 'Dense', isLoaded ? 'Loaded' : null, inTurbo(m.id) && turboOf(m.id) ? 'Turbo' : null].filter(Boolean).join(' · '))));
+        }, makerMark(makerOf(m.id), 22), h('span', { class: 'ctl-item-text' }, h('span', { class: 'ctl-item-name' }, m.name, m.vision ? h('span', { class: 'name-eye', 'data-tip': t("Understands pictures"), 'aria-label': t("Understands pictures") }, icon('eye', 14)) : null), h('span', { class: 'ctl-item-sub' }, [bitsOf(v?.variant) ? `${bitsOf(v?.variant)}-bit` : v?.label, m.moe === undefined ? null : m.moe ? t("MoE") : t("Dense"), isLoaded ? t("Loaded") : null, inTurbo(m.id) && turboOf(m.id) ? t("Turbo") : null].filter(Boolean).join(' · '))));
       });
     });
   }
@@ -547,8 +548,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const rows = modelList(close, loadNow);
     const box = h('div', { class: 'ctl-list' }, ...rows);
     if (rows.length <= 5) return [box];
-    const none = h('div', { class: 'ctl-empty hidden' }, 'No model found');
-    const find = h('input', { class: 'ctl-find-input', type: 'text', placeholder: 'Search models', 'aria-label': 'Search models', spellcheck: 'false' }) as HTMLInputElement;
+    const none = h('div', { class: 'ctl-empty hidden' }, t("No model found"));
+    const find = h('input', { class: 'ctl-find-input', type: 'text', placeholder: t("Search models"), 'aria-label': t("Search models"), spellcheck: 'false' }) as HTMLInputElement;
     const shown = () => rows.filter((r) => !r.classList.contains('hidden')) as HTMLButtonElement[];
     find.addEventListener('input', () => {
       const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -601,16 +602,16 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   function renderTbMenu() {
     const lm = loadedId ? ctx.plan.models.find((x) => x.id === loadedId) ?? null : null;
     const head = imageRun
-      ? h('div', { class: 'ctl-empty' }, 'Making an image · stop it in the Image tab to switch models')
+      ? h('div', { class: 'ctl-empty' }, t("Making an image · stop it in the Image tab to switch models"))
       : lm
-        ? h('button', { class: 'ctl-item power', type: 'button', disabled: loading || answering(), title: answering() ? 'Stop the reply first' : 'Unload and free the memory', onclick: () => { closeTbMenu(); unloadModel(); } }, icon('power', 14), loadedAll.length > 1 ? `Offload all ${loadedAll.length} models` : `Offload ${withBits(short(lm), loadedVariant)}`)
+        ? h('button', { class: 'ctl-item power', type: 'button', disabled: loading || answering(), title: answering() ? t("Stop the reply first") : t("Unload and free the memory"), onclick: () => { closeTbMenu(); unloadModel(); } }, icon('power', 14), loadedAll.length > 1 ? `Offload all ${loadedAll.length} models` : `Offload ${withBits(short(lm), loadedVariant)}`)
         : imageMode
           ? h('button', { class: 'ctl-item power', type: 'button', onclick: () => { closeTbMenu(); send({ type: 'unload' }); } }, icon('power', 14), `Offload ${imageName()}`)
-          : h('div', { class: 'ctl-empty' }, loading ? 'Loading…' : 'Pick a model to load it now');
+          : h('div', { class: 'ctl-empty' }, loading ? t("Loading…") : t("Pick a model to load it now"));
     tbMenu.replaceChildren(
       head,
       ...(imageRun ? [] : modelPicks(closeTbMenu, true)),
-      h('button', { class: 'ctl-item manage', type: 'button', onclick: () => { closeTbMenu(); openPage('models'); } }, icon('brain', 14), 'Models'),
+      h('button', { class: 'ctl-item manage', type: 'button', onclick: () => { closeTbMenu(); openPage('models'); } }, icon('brain', 14), t("Models")),
     );
   }
   function openTbMenu(anchor: HTMLElement) {
@@ -646,7 +647,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         ? h('button', { class: 'ctl-item power', type: 'button', disabled: loading || answering(), onclick: () => { closePicker(); if (curOn) unloadModel(cur.id); else loadModel(cur.id); } }, icon('power', 14), curOn ? `Unload ${short(cur)}` : `Load ${short(cur)} now`)
         : h('span', null),
       ...modelPicks(closePicker, false),
-      h('button', { class: 'ctl-item manage', type: 'button', onclick: () => { closePicker(); openPage('models'); } }, icon('brain', 14), 'Models'),
+      h('button', { class: 'ctl-item manage', type: 'button', onclick: () => { closePicker(); openPage('models'); } }, icon('brain', 14), t("Models")),
     );
     pickerMenu.classList.add('up');
     pickerMenu.classList.remove('hidden');
@@ -683,11 +684,11 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const have = haveModel();
     const on = !!m && isOn(m.id);
     const state = loading ? 'loading' : on ? 'on' : 'off';
-    const modelChip = h('button', { class: `chip ctl-model ${on ? 'live' : ''}`, type: 'button', title: !have ? 'Not downloaded yet' : loading ? 'Loading…' : on ? 'Loaded · click to switch or unload' : 'Not loaded · loads on first message', onclick: () => (pickerMenu.classList.contains('hidden') ? openPicker() : closePicker()) },
+    const modelChip = h('button', { class: `chip ctl-model ${on ? 'live' : ''}`, type: 'button', title: !have ? t("Not downloaded yet") : loading ? t("Loading…") : on ? t("Loaded · click to switch or unload") : t("Not loaded · loads on first message"), onclick: () => (pickerMenu.classList.contains('hidden') ? openPicker() : closePicker()) },
       h('span', { class: `chip-dot ${state}` }), h('span', { class: 'chip-text' }, m ? withBits(short(m), on ? loadedVariant ?? variantOf(m.id) : variantOf(m.id)) : short(m)), icon('chevron', 13));
     const tooSmall = (s: number) => isVideoChat() && s < VIDEO_MIN_CTX;
     const ctxSel = select(
-      ctxSteps().map((s) => ({ value: String(s), label: `${ctxLabel(s)} context`, disabled: s > ctxMax() || tooSmall(s), sub: s > ctxMax() ? `Does not fit in this ${PC}’s memory` : tooSmall(s) ? 'Too small for videos: the video guide and script need about 20K' : undefined })),
+      ctxSteps().map((s) => ({ value: String(s), label: `${ctxLabel(s)} context`, disabled: s > ctxMax() || tooSmall(s), sub: s > ctxMax() ? `Does not fit in this ${PC}’s memory` : tooSmall(s) ? t("Too small for videos: the video guide and script need about 20K") : undefined })),
       String(contextLen()),
       (v) => {
         const n = Number(v);
@@ -706,7 +707,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         }
         renderMeter();
       },
-      { cls: 'chip', title: 'How much of the conversation the model can see', up: true },
+      { cls: 'chip', title: t("How much of the conversation the model can see"), up: true },
     );
     const thinks = botHere() ? !!botHere()!.thinking : effort !== 'off';
     const ws = folderOf() ?? '';
@@ -714,53 +715,53 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const canTools = m?.tools !== false;
     const tOn = chatTools() && canTools;
     const toolsPop = !canTools ? h('button', { class: 'ctl-icon', type: 'button', disabled: true, 'data-tip': `Tools: ${short(m)} can only chat for now` }, icon('wrench', 16)) : iconPop({
-      icon: 'wrench', tip: tOn ? 'Tools: on' : 'Tools: off', on: tOn, off: !tOn, width: 310,
+      icon: 'wrench', tip: tOn ? t("Tools: on") : t("Tools: off"), on: tOn, off: !tOn, width: 310,
       sections: () => [{
-        title: 'Tools in this chat',
+        title: t("Tools in this chat"),
         items: [
-          { label: 'On', sub: 'The AI can work with files, run commands and use the web for agentic tasks.', checked: tOn, onClick: () => setChatTools(true) },
-          { label: 'Off', sub: 'Runs faster, but the AI can only chat. It cannot do agentic tasks.', checked: !tOn, onClick: () => setChatTools(false) },
+          { label: t("On"), sub: t("The AI can work with files, run commands and use the web for agentic tasks."), checked: tOn, onClick: () => setChatTools(true) },
+          { label: t("Off"), sub: t("Runs faster, but the AI can only chat. It cannot do agentic tasks."), checked: !tOn, onClick: () => setChatTools(false) },
         ],
       }],
     });
     const folderPop = tOn
       ? iconPop({
-          icon: 'folder', tip: ws ? `Folder: ${wsName}` : 'Choose a folder', on: !!ws, off: !ws, disabled: !!active, width: 300,
+          icon: 'folder', tip: ws ? `Folder: ${wsName}` : t("Choose a folder"), on: !!ws, off: !ws, disabled: !!active, width: 300,
           sections: () => [{
-            title: 'Working folder',
+            title: t("Working folder"),
             items: [
               ...(ws ? [{ label: wsName, sub: ws, icon: 'folder', checked: true, onClick: () => void window.lmx.showItem(ws) }] : []),
-              { label: ws ? 'Change folder…' : 'Choose a folder…', icon: 'edit', onClick: () => void pickFolder() },
+              { label: ws ? t("Change folder…") : t("Choose a folder…"), icon: 'edit', onClick: () => void pickFolder() },
             ],
-            note: 'The AI reads, writes and runs commands in this folder.',
+            note: t("The AI reads, writes and runs commands in this folder."),
           }],
         })
       : null;
-    const EFFORTS: [Effort, string, string][] = [['high', 'On', 'Thinks step by step first. Slower, smarter.'], ['off', 'Off', 'Answers right away.']];
+    const EFFORTS: [Effort, string, string][] = [['high', t("On"), t("Thinks step by step first. Slower, smarter.")], ['off', t("Off"), t("Answers right away.")]];
     const thinkPop = m?.thinks === false ? h('button', { class: 'ctl-icon off', type: 'button', disabled: true, 'data-tip': `Thinking: ${short(m)} always answers right away` }, icon('brain', 16)) : iconPop({
-      icon: 'brain', tip: thinks ? 'Thinking: on' : 'Thinking: off', on: thinks, off: !thinks,
-      sections: () => [{ title: 'Thinking', items: EFFORTS.map(([v, label, sub]) => ({ label, sub, checked: !thinks === (v === 'off'), onClick: () => { const bot = botHere(); if (bot) { bot.thinking = v !== 'off'; saveJobs(); renderControls(); return; } effort = v; store.save('effort', v); store.save('thinking', v !== 'off'); renderControls(); } })) }],
+      icon: 'brain', tip: thinks ? t("Thinking: on") : t("Thinking: off"), on: thinks, off: !thinks,
+      sections: () => [{ title: t("Thinking"), items: EFFORTS.map(([v, label, sub]) => ({ label, sub, checked: !thinks === (v === 'off'), onClick: () => { const bot = botHere(); if (bot) { bot.thinking = v !== 'off'; saveJobs(); renderControls(); return; } effort = v; store.save('effort', v); store.save('thinking', v !== 'off'); renderControls(); } })) }],
     });
     const turboPop = isDeep(m?.id)
       ? iconPop({
-          icon: 'bolt', tip: deepTurbo() ? 'DeepSeek Turbo: on' : 'DeepSeek Turbo: off', on: deepTurbo(), off: !deepTurbo(), disabled: !!active || loading,
+          icon: 'bolt', tip: deepTurbo() ? t("DeepSeek Turbo: on") : t("DeepSeek Turbo: off"), on: deepTurbo(), off: !deepTurbo(), disabled: !!active || loading,
           sections: () => [{
-            title: 'DeepSeek Turbo',
+            title: t("DeepSeek Turbo"),
             items: [
-              { label: 'On', sub: 'Much faster, less accurate.', checked: deepTurbo(), onClick: () => setDeepTurbo(true) },
-              { label: 'Off', sub: 'Much slower, more accurate.', checked: !deepTurbo(), onClick: () => setDeepTurbo(false) },
+              { label: t("On"), sub: t("Much faster, less accurate."), checked: deepTurbo(), onClick: () => setDeepTurbo(true) },
+              { label: t("Off"), sub: t("Much slower, more accurate."), checked: !deepTurbo(), onClick: () => setDeepTurbo(false) },
             ],
           }],
         })
       : null;
     const permPop = tOn
       ? iconPop({
-          icon: permMode === 'bypass' ? 'unlock' : 'shield', tip: permMode === 'bypass' ? 'Permissions: Bypass' : 'Permissions: Ask first', on: permMode === 'ask', width: 300,
+          icon: permMode === 'bypass' ? 'unlock' : 'shield', tip: permMode === 'bypass' ? t("Permissions: Bypass") : t("Permissions: Ask first"), on: permMode === 'ask', width: 300,
           sections: () => [{
-            title: 'Permissions',
+            title: t("Permissions"),
             items: [
-              { label: 'Ask first', sub: 'The AI asks before editing files, running commands or typing into web pages.', icon: 'shield', checked: permMode === 'ask', onClick: () => { permMode = 'ask'; store.save('permMode', permMode); renderControls(); } },
-              { label: 'Bypass permissions', sub: 'The AI acts without asking. File uploads still ask.', icon: 'unlock', checked: permMode === 'bypass', onClick: () => { permMode = 'bypass'; store.save('permMode', permMode); renderControls(); } },
+              { label: t("Ask first"), sub: t("The AI asks before editing files, running commands or typing into web pages."), icon: 'shield', checked: permMode === 'ask', onClick: () => { permMode = 'ask'; store.save('permMode', permMode); renderControls(); } },
+              { label: t("Bypass permissions"), sub: t("The AI acts without asking. File uploads still ask."), icon: 'unlock', checked: permMode === 'bypass', onClick: () => { permMode = 'bypass'; store.save('permMode', permMode); renderControls(); } },
             ],
           }],
         })
@@ -769,10 +770,10 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (vid) {
       const pick = videoPick();
       const soundOn = pick.sound !== 'off';
-      const soundBtn = h('button', { class: `iv-size ${soundOn ? 'on' : ''}`, type: 'button', title: soundOn ? 'Music and sound effects are on' : 'Music and sound effects are off', disabled: !!active, onclick: () => setVideoPick('sound', soundOn ? 'off' : 'on') }, icon(soundOn ? 'sound' : 'mute', 14), h('span', { class: 'vid-word' }, soundOn ? 'Sound' : 'Muted'));
+      const soundBtn = h('button', { class: `iv-size ${soundOn ? 'on' : ''}`, type: 'button', title: soundOn ? t("Music and sound effects are on") : t("Music and sound effects are off"), disabled: !!active, onclick: () => setVideoPick('sound', soundOn ? 'off' : 'on') }, icon(soundOn ? 'sound' : 'mute', 14), h('span', { class: 'vid-word' }, soundOn ? t("Sound") : 'Muted'));
       const cur = customSecs(pick.len);
       const lenSel = select(
-        VIDEO_LENGTHS.map((l) => ({ value: l.id, label: l.id === 'auto' ? 'Length: auto' : l.id === 'custom' ? (cur ? 'Custom' : 'Custom…') : l.label, sub: l.id === 'custom' ? 'Type any length up to 5 minutes' : undefined })),
+        VIDEO_LENGTHS.map((l) => ({ value: l.id, label: l.id === 'auto' ? t("Length: auto") : l.id === 'custom' ? (cur ? t("Custom") : t("Custom…")) : l.label, sub: l.id === 'custom' ? t("Type any length up to 5 minutes") : undefined })),
         cur ? 'custom' : pick.len,
         (v) => {
           if (v === 'custom') {
@@ -780,10 +781,10 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
             setTimeout(() => (vidRow.querySelector('.vid-secs') as HTMLInputElement | null)?.select(), 30);
           } else setVideoPick('len', v);
         },
-        { cls: 'iv-size iv-sel', title: 'Video length', up: true },
+        { cls: 'iv-size iv-sel', title: t("Video length"), up: true },
       );
       const secs = cur
-        ? h('label', { class: 'vid-secs-wrap', title: 'Video length in seconds (1 to 300)' },
+        ? h('label', { class: 'vid-secs-wrap', title: t("Video length in seconds (1 to 300)") },
             h('input', {
               class: 'vid-secs',
               type: 'number',
@@ -810,7 +811,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       if (isEmptyChat()) {
         vidRow.append(
           micBtn,
-          h('button', { class: 'btn btn-primary iv-go vid-go', type: 'button', 'aria-label': 'Make video', disabled: !!active, onclick: () => (vidRow.closest('.composer')?.querySelector('.send-btn') as HTMLButtonElement | null)?.click() }, icon('film', 14), h('span', { class: 'vid-tail' }, 'Make video')),
+          h('button', { class: 'btn btn-primary iv-go vid-go', type: 'button', 'aria-label': t("Make video"), disabled: !!active, onclick: () => (vidRow.closest('.composer')?.querySelector('.send-btn') as HTMLButtonElement | null)?.click() }, icon('film', 14), h('span', { class: 'vid-tail' }, t("Make video"))),
         );
       }
     }
@@ -829,12 +830,12 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const pcIc = pcMark(16);
     pcIc.classList.toggle('dim', !pcNow);
     const pcPop = iconPop({
-          icon: pcIc, tip: !hasQwen4() ? 'PC Maxxer needs Qwen 4. Download it in Settings.' : !qwenPicked() ? 'PC Maxxer works with Qwen 4 only. Pick Qwen 4 first.' : pcNow ? 'PC Maxxer (Text): on' : 'PC Maxxer (Text): off', on: pcNow, disabled: !!active || !qwenPicked(), width: 320,
+          icon: pcIc, tip: !hasQwen4() ? t("PC Maxxer needs Qwen 4. Download it in Settings.") : !qwenPicked() ? t("PC Maxxer works with Qwen 4 only. Pick Qwen 4 first.") : pcNow ? t("PC Maxxer (Text): on") : t("PC Maxxer (Text): off"), on: pcNow, disabled: !!active || !qwenPicked(), width: 320,
           sections: () => [{
-            title: 'PC Maxxer (Text)',
+            title: t("PC Maxxer (Text)"),
             items: [
-              { label: 'On', sub: 'Qwen 4 uses your computer: it reads the screen, clicks, types and opens apps while you watch. Esc stops it.', checked: pcNow, onClick: () => void setChatPc(true) },
-              { label: 'Off', sub: 'A normal chat. Tools and files work as usual.', checked: !pcNow, onClick: () => void setChatPc(false) },
+              { label: t("On"), sub: t("Qwen 4 uses your computer: it reads the screen, clicks, types and opens apps while you watch. Esc stops it."), checked: pcNow, onClick: () => void setChatPc(true) },
+              { label: t("Off"), sub: t("A normal chat. Tools and files work as usual."), checked: !pcNow, onClick: () => void setChatPc(false) },
             ],
           }],
         });
@@ -849,7 +850,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     drawSend();
     renderMeter();
     renderAttach();
-    input.placeholder = isPcChat() ? (current?.messages.length ? 'Tell Qwen 4 what to do next' : 'Tell Qwen 4 what to do, like “open Notepad and write a shopping list”') : isVideoChat() ? (current?.messages.length ? 'Ask for changes to the video' : 'Describe your video') : botHere() ? `Message ${botHere()!.name}` : `Message ${m ? short(m).trim().split(/[\s_-]+/)[0] : 'the model'}`;
+    input.placeholder = isPcChat() ? (current?.messages.length ? t("Tell Qwen 4 what to do next") : t("Tell Qwen 4 what to do, like “open Notepad and write a shopping list”")) : isVideoChat() ? (current?.messages.length ? t("Ask for changes to the video") : t("Describe your video")) : botHere() ? t("Message {0}", botHere()!.name) : t("Message {0}", m ? short(m).trim().split(/[\s_-]+/)[0] : t("the model"));
   }
 
   const canSkill = () => !isVideoChat() && !isPcChat() && !current?.jobId;
@@ -865,7 +866,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     chats = [];
     current = null;
     store.remove('chats');
-    toast('All chats deleted.');
+    toast(t("All chats deleted."));
     renderAll();
   }
 
@@ -875,17 +876,17 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     me.mark(view === 'models' ? page : null);
   };
 
-  const searchInput = h('input', { class: 'search-input', type: 'text', placeholder: 'Search chats', spellcheck: 'false' }) as HTMLInputElement;
-  const searchRow = h('div', { class: 'side-search hidden' }, icon('search', 15), searchInput, iconBtn('close', 'Close search', () => closeSearch(), 'sm'));
+  const searchInput = h('input', { class: 'search-input', type: 'text', placeholder: t("Search chats"), spellcheck: 'false' }) as HTMLInputElement;
+  const searchRow = h('div', { class: 'side-search hidden' }, icon('search', 15), searchInput, iconBtn('close', t("Close search"), () => closeSearch(), 'sm'));
   const chatList = h('div', { class: 'chat-list' });
-  const sideNewLabel = h('span', { class: 'side-label' }, 'New chat');
-  const sideNewBtn = h('button', { class: 'btn btn-primary side-new', 'data-tip': 'New chat', onclick: () => (sideMode === 'jobs' ? (showView('job'), maxx.newBot()) : sideMode === 'video' ? newVideo() : sideMode === 'image' ? newImage() : newChat()) }, icon('plus', 16), sideNewLabel);
+  const sideNewLabel = h('span', { class: 'side-label' }, t("New chat"));
+  const sideNewBtn = h('button', { class: 'btn btn-primary side-new', 'data-tip': t("New chat"), onclick: () => (sideMode === 'jobs' ? (showView('job'), maxx.newBot()) : sideMode === 'video' ? newVideo() : sideMode === 'image' ? newImage() : newChat()) }, icon('plus', 16), sideNewLabel);
   const sideTabs = h('div', { class: 'side-tabs four', role: 'tablist' });
   function renderSideTabs() {
-    const label = sideMode === 'jobs' ? 'New bot' : sideMode === 'video' ? 'New video' : sideMode === 'image' ? 'New image' : 'New chat';
+    const label = sideMode === 'jobs' ? t("New bot") : sideMode === 'video' ? t("New video") : sideMode === 'image' ? t("New image") : t("New chat");
     sideNewLabel.textContent = label;
     sideNewBtn.dataset.tip = label;
-    const KINDS: [SideMode, string, string, string][] = [['chats', 'chat', 'Chat', 'Talk, write code, use tools'], ['image', 'image', 'Image', 'Make pictures from words'], ['video', 'film', 'Video', 'Make videos from words']];
+    const KINDS: [SideMode, string, string, string][] = [['chats', 'chat', t("Chat"), t("Talk, write code, use tools")], ['image', 'image', t("Image"), t("Make pictures from words")], ['video', 'film', t("Video"), t("Make videos from words")]];
     if (sideMode !== 'jobs') lastKind = sideMode;
     const now = KINDS.find((k) => k[0] === lastKind) ?? KINDS[0];
     const on = sideMode !== 'jobs';
@@ -910,8 +911,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     sideTabs.replaceChildren(
       h('div', { class: `side-tab split ${on ? 'on' : ''}` },
         h('button', { class: 'split-main', type: 'button', 'data-tip': now[2], onclick: () => (on ? drop() : setSideMode(now[0])) }, icon(now[1], 15), h('span', { class: 'side-label' }, now[2])),
-        h('button', { class: 'split-drop', type: 'button', 'aria-label': 'Chat, Image or Video', 'aria-haspopup': 'menu', onclick: drop }, icon('chevron', 13))),
-      h('button', { class: `side-tab bots ${on ? '' : 'on'}`, type: 'button', 'data-tip': 'Bot', onclick: () => setSideMode('jobs') }, icon('bot', 15), h('span', { class: 'side-label' }, 'Bot')),
+        h('button', { class: 'split-drop', type: 'button', 'aria-label': t("Chat, Image or Video"), 'aria-haspopup': 'menu', onclick: drop }, icon('chevron', 13))),
+      h('button', { class: `side-tab bots ${on ? '' : 'on'}`, type: 'button', 'data-tip': t("Bot"), onclick: () => setSideMode('jobs') }, icon('bot', 15), h('span', { class: 'side-label' }, t("Bot"))),
       menu,
     );
   }
@@ -922,7 +923,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     } else {
       toolsOn = v;
     }
-    toast(v ? 'Tools on: the AI can work with files, commands and the web.' : 'Tools off: faster replies, chat only.');
+    toast(v ? t("Tools on: the AI can work with files, commands and the web.") : t("Tools off: faster replies, chat only."));
     renderControls();
   }
 
@@ -1008,7 +1009,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     renderSideTabs();
     renderChatList();
   }
-  const lockBtn = iconBtn('lock', 'Lock LocalMaxxer now', () => void lockOrSetup(), 'side-lock');
+  const lockBtn = iconBtn('lock', t("Lock LocalMaxxer now"), () => void lockOrSetup(), 'side-lock');
   const sidebar = h('aside', { class: 'sidebar' },
     h('div', { class: 'side-top' },
       sideNewBtn,
@@ -1035,12 +1036,12 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const ql = q.toLowerCase();
     const out: PaletteItem[] = [];
     const actions: PaletteItem[] = [
-      { group: 'Actions', title: 'New chat', icon: 'plus', hint: '', run: () => { setSideMode('chats'); newChat(); } },
-      { group: 'Actions', title: 'Bots', icon: 'bot', run: () => setSideMode('jobs') },
-      { group: 'Actions', title: 'New video', icon: 'film', run: () => { setSideMode('video'); newVideo(); } },
-      { group: 'Actions', title: 'Settings', icon: 'gear', run: () => openPage('app') },
-      { group: 'Actions', title: 'Models', icon: 'brain', run: () => openPage('models') },
-      { group: 'Actions', title: 'Open the side panel', icon: 'sidebar', run: () => { if (current?.messages.length) panel.show(); else toast('Open a chat first. The side panel shows what the AI did in it.'); } },
+      { group: t("Actions"), title: t("New chat"), icon: 'plus', hint: '', run: () => { setSideMode('chats'); newChat(); } },
+      { group: t("Actions"), title: t("Bots"), icon: 'bot', run: () => setSideMode('jobs') },
+      { group: t("Actions"), title: t("New video"), icon: 'film', run: () => { setSideMode('video'); newVideo(); } },
+      { group: t("Actions"), title: t("Settings"), icon: 'gear', run: () => openPage('app') },
+      { group: t("Actions"), title: t("Models"), icon: 'brain', run: () => openPage('models') },
+      { group: t("Actions"), title: t("Open the side panel"), icon: 'sidebar', run: () => { if (current?.messages.length) panel.show(); else toast(t("Open a chat first. The side panel shows what the AI did in it.")); } },
     ];
     out.push(...actions.filter((a) => !ql || a.title.toLowerCase().includes(ql)));
     const found = !ql
@@ -1053,11 +1054,11 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
           })
           .filter((x): x is { c: Chat; sub: string } => !!x)
           .slice(0, 200);
-    out.push(...found.map(({ c, sub }) => ({ group: c.jobId ? 'Bot chats' : c.video ? 'Videos' : 'Chats', title: c.title, sub, icon: c.jobId ? 'bot' : c.video ? 'film' : 'chat', run: () => { if (c.jobId) sideMode = 'jobs'; else setSideMode(c.video ? 'video' : 'chats'); openChat(c); } })));
+    out.push(...found.map(({ c, sub }) => ({ group: c.jobId ? t("Bot chats") : c.video ? t("Videos") : t("Chats"), title: c.title, sub, icon: c.jobId ? 'bot' : c.video ? 'film' : 'chat', run: () => { if (c.jobId) sideMode = 'jobs'; else setSideMode(c.video ? 'video' : 'chats'); openChat(c); } })));
     const hit = (...t: (string | undefined)[]) => t.some((x) => x?.toLowerCase().includes(ql));
-    out.push(...jobs.filter((j) => !ql || hit(j.name, j.label, j.prompt, j.skillName)).slice(0, ql ? 200 : 8).map((j) => ({ group: 'Bots', title: j.name, sub: ql && !hit(j.name, j.label) ? snippet(j.prompt, q) || j.skillName : j.label || describe(j.schedule), icon: 'bot', run: () => { sideMode = 'jobs'; openBot(j); } })));
-    out.push(...cycles.filter((c) => !ql || hit(c.name, ...c.steps.flatMap((s) => [s.pass, jobs.find((j) => j.id === s.bot)?.name]))).slice(0, ql ? 200 : 4).map((c) => ({ group: 'Cycles', title: c.name, sub: `${c.steps.length} ${c.steps.length === 1 ? 'bot' : 'bots'}`, icon: 'repeat', run: () => { setSideMode('jobs'); maxx.openCycle(c.id); } })));
-    return ql ? out : [...out.filter((x) => x.group !== 'Actions'), ...out.filter((x) => x.group === 'Actions')];
+    out.push(...jobs.filter((j) => !ql || hit(j.name, j.label, j.prompt, j.skillName)).slice(0, ql ? 200 : 8).map((j) => ({ group: t("Bots"), title: j.name, sub: ql && !hit(j.name, j.label) ? snippet(j.prompt, q) || j.skillName : j.label || describe(j.schedule), icon: 'bot', run: () => { sideMode = 'jobs'; openBot(j); } })));
+    out.push(...cycles.filter((c) => !ql || hit(c.name, ...c.steps.flatMap((s) => [s.pass, jobs.find((j) => j.id === s.bot)?.name]))).slice(0, ql ? 200 : 4).map((c) => ({ group: t("Cycles"), title: c.name, sub: `${c.steps.length} ${c.steps.length === 1 ? 'bot' : 'bots'}`, icon: 'repeat', run: () => { setSideMode('jobs'); maxx.openCycle(c.id); } })));
+    return ql ? out : [...out.filter((x) => x.group !== t("Actions")), ...out.filter((x) => x.group === t("Actions"))];
   }
 
   function openSearch() {
@@ -1084,7 +1085,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   }
 
   function pinBtn(on: boolean, flip: () => void): HTMLElement {
-    const label = on ? 'Unpin' : 'Pin on top';
+    const label = on ? t("Unpin") : t("Pin on top");
     return h('button', { class: `chat-del chat-pin ${on ? 'on' : ''}`, type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(on), onclick: flip }, icon('pin', 14));
   }
 
@@ -1129,10 +1130,10 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       chatList.append(h('div', { class: `chat-item vid-item ${view === 'clip' && !clipCurrent ? 'on' : ''}` },
         h('button', { class: 'chat-open vid-open', title: clipRun.prompt, onclick: () => newClip() },
           h('span', { class: 'vid-mini' }, h('span', { class: 'spinner-xs' })),
-          h('span', { class: 'job-text' }, h('span', { class: 'job-name' }, clipRun.prompt), h('span', { class: 'job-sub' }, 'Making…')))));
+          h('span', { class: 'job-text' }, h('span', { class: 'job-name' }, clipRun.prompt), h('span', { class: 'job-sub' }, t("Making…"))))));
     }
     if (!list.length && !clips.length && !clipRun) {
-      chatList.append(emptyCard('video', 'No videos yet', `Describe one and it is saved as an MP4 on your ${PC}.`));
+      chatList.append(emptyCard('video', t("No videos yet"), `Describe one and it is saved as an MP4 on your ${PC}.`));
     }
     const isClip = (x: Chat | ClipItem): x is ClipItem => 'prompt' in x;
     const both: (Chat | ClipItem)[] = [...list, ...clips].sort((a, b) => (isClip(b) ? b.created : b.updated) - (isClip(a) ? a.created : a.updated));
@@ -1143,17 +1144,17 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const latest = mine[0];
       const confirming = pendingDelete === c.id;
       const live = !!crew.find((s) => s.active?.chat === c);
-      const sub = live ? 'Working…' : latest ? `${mine.length > 1 ? `${mine.length} videos · ` : ''}${latest.duration.toFixed(1)} s · ${latest.width}×${latest.height}` : 'No video yet';
+      const sub = live ? t("Working…") : latest ? `${mine.length > 1 ? `${mine.length} videos · ` : ''}${latest.duration.toFixed(1)} s · ${latest.width}×${latest.height}` : t("No video yet");
       return h('div', { class: `chat-item vid-item ${c === current && view === 'chat' ? 'on' : ''}` },
         h('button', { class: 'chat-open vid-open', title: c.title, onclick: () => openChat(c) },
           videoThumb(latest, `vid-mini ${latest && latest.height > latest.width ? 'tall' : ''}`),
           h('span', { class: 'job-text' }, h('span', { class: 'job-name' }, c.title), h('span', { class: 'job-sub' }, live ? h('span', { class: 'spinner-xs' }) : null, sub)),
         ),
         pinBtn(!!c.pinned, () => pinChat(c)),
-        h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? 'Click again to delete the video and its files' : 'Delete video', onclick: () => askDelete(c) }, confirming ? 'Delete' : icon('trash', 14)),
+        h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? t("Click again to delete the video and its files") : t("Delete video"), onclick: () => askDelete(c) }, confirming ? 'Delete' : icon('trash', 14)),
       );
     });
-    chatList.append(h('button', { class: 'vid-folder', type: 'button', title: videosRoot ?? 'Videos folder', onclick: () => void window.lmx.openMediaDir('videos') }, icon('folder', 13), 'Open the Videos folder'));
+    chatList.append(h('button', { class: 'vid-folder', type: 'button', title: videosRoot ?? t("Videos folder"), onclick: () => void window.lmx.openMediaDir('videos') }, icon('folder', 13), t("Open the Videos folder")));
   }
 
   const setVideoEngine = (e: VideoEngine) => {
@@ -1208,16 +1209,16 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   async function makeClip(prompt: string, width: number, height: number, seconds: number, sound: boolean) {
     if (clipRun || imageRun) return;
     if (answering() || loading) {
-      toast('The chat is busy right now. Make the video when it is done.');
+      toast(t("The chat is busy right now. Make the video when it is done."));
       return;
     }
     if (!clipReady()) {
-      toast('Download the video model first.');
+      toast(t("Download the video model first."));
       return;
     }
     const dir = videosRoot ?? (videosRoot = await window.lmx.videosDir());
     if (!dir) {
-      toast('Could not open the Videos folder.');
+      toast(t("Could not open the Videos folder."));
       return;
     }
     const id = newId('v');
@@ -1246,7 +1247,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         store.save('clips', clips);
         renderChatList();
       }),
-      h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? 'Click again to delete the video' : 'Delete video', onclick: () => askDeleteClip(it) }, confirming ? 'Delete' : icon('trash', 14)),
+      h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? t("Click again to delete the video") : t("Delete video"), onclick: () => askDeleteClip(it) }, confirming ? 'Delete' : icon('trash', 14)),
     );
   }
 
@@ -1309,13 +1310,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         h('div', { class: `chat-item vid-item ${imageThread === imageRun.thread || (!imageThread && view === 'image') ? 'on' : ''}` },
           h('button', { class: 'chat-open vid-open', title: imageRun.ask, onclick: () => { imageThread = imageRun?.thread ?? null; showView('image'); imageView.render(); renderChatList(); } },
             h('span', { class: 'vid-mini' }, h('span', { class: 'spinner-xs' })),
-            h('span', { class: 'job-text' }, h('span', { class: 'job-name' }, imageRun.ask), h('span', { class: 'job-sub' }, 'Making…')),
+            h('span', { class: 'job-text' }, h('span', { class: 'job-name' }, imageRun.ask), h('span', { class: 'job-sub' }, t("Making…"))),
           ),
         ),
       );
     }
     if (!images.length && !imageRun) {
-      chatList.append(emptyCard('image', 'No images yet', `Describe one and it is made on your ${PC}.`));
+      chatList.append(emptyCard('image', t("No images yet"), `Describe one and it is made on your ${PC}.`));
     }
     const pins = store.load<Record<string, number>>('pinnedImages', {});
     listGroups([...threads.entries()], ([tid]) => pins[tid] ?? 0, ([, list]) => list[0].created, ([tid, list]) => {
@@ -1327,7 +1328,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       return h('div', { class: `chat-item vid-item ${imageThread === tid && view === 'image' ? 'on' : ''}` },
         h('button', { class: 'chat-open vid-open', title, onclick: () => openImage(latest) },
           imageThumb(latest),
-          h('span', { class: 'job-text' }, h('span', { class: 'job-name' }, title), h('span', { class: 'job-sub' }, making ? h('span', { class: 'spinner-xs' }) : null, making ? 'Making…' : list.length > 1 ? `${list.length} pictures` : `${latest.width}×${latest.height}`)),
+          h('span', { class: 'job-text' }, h('span', { class: 'job-name' }, title), h('span', { class: 'job-sub' }, making ? h('span', { class: 'spinner-xs' }) : null, making ? t("Making…") : list.length > 1 ? `${list.length} pictures` : `${latest.width}×${latest.height}`)),
         ),
         pinBtn(!!pins[tid], () => {
           if (pins[tid]) delete pins[tid];
@@ -1335,10 +1336,10 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
           store.save('pinnedImages', Object.fromEntries(Object.entries(pins).filter(([k]) => threads.has(k))));
           renderChatList();
         }),
-        h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? 'Click again to delete these pictures' : 'Delete', onclick: () => askDeleteImage(tid) }, confirming ? 'Delete' : icon('trash', 14)),
+        h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? t("Click again to delete these pictures") : 'Delete', onclick: () => askDeleteImage(tid) }, confirming ? 'Delete' : icon('trash', 14)),
       );
     });
-    chatList.append(h('button', { class: 'vid-folder', type: 'button', title: imagesRoot ?? 'Images folder', onclick: () => void window.lmx.openMediaDir('images') }, icon('folder', 13), 'Open the Images folder'));
+    chatList.append(h('button', { class: 'vid-folder', type: 'button', title: imagesRoot ?? t("Images folder"), onclick: () => void window.lmx.openMediaDir('images') }, icon('folder', 13), t("Open the Images folder")));
   }
 
   function renderImages() {
@@ -1362,16 +1363,16 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   async function makeImage(prompt: string, width: number, height: number, jobId?: string, o: { ask?: string; thread?: string; editOf?: ImageItem; seed?: number; changed?: boolean } = {}) {
     if (imageRun) return;
     if (answering() || loading) {
-      toast('The chat is busy right now. Make the image when it is done.');
+      toast(t("The chat is busy right now. Make the image when it is done."));
       return;
     }
     if (!imageReady()) {
-      toast('Download the image model first.');
+      toast(t("Download the image model first."));
       return;
     }
     const dir = imagesRoot ?? (imagesRoot = await window.lmx.imagesDir());
     if (!dir) {
-      toast('Could not open the Images folder.');
+      toast(t("Could not open the Images folder."));
       return;
     }
     const id = newId('i');
@@ -1411,7 +1412,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const plain = chats.filter((c) => !c.jobId && !c.video);
     const list = q ? plain.filter((c) => c.title.toLowerCase().includes(q) || c.messages.some((m) => m.text.toLowerCase().includes(q))) : plain;
     if (!plain.length) {
-      chatList.append(emptyCard('chat', 'No chats yet'));
+      chatList.append(emptyCard('chat', t("No chats yet")));
       return;
     }
     if (!list.length) {
@@ -1423,7 +1424,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       return h('div', { class: `chat-item ${c === current && view === 'chat' ? 'on' : ''}` },
         h('button', { class: 'chat-open', title: c.title, onclick: () => openChat(c) }, c.title),
         pinBtn(!!c.pinned, () => pinChat(c)),
-        h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? 'Click again to delete' : 'Delete chat', onclick: () => askDelete(c) }, confirming ? 'Delete' : icon('trash', 14)),
+        h('button', { class: `chat-del ${confirming ? 'confirm' : ''}`, title: confirming ? t("Click again to delete") : t("Delete chat"), onclick: () => askDelete(c) }, confirming ? 'Delete' : icon('trash', 14)),
       );
     });
   }
@@ -1485,13 +1486,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   const hudRate = h('span', { class: 'hud-val' }, '—');
   const warmFill = h('span', { class: 'hud-warm-fill' });
   const warmPct = h('span', { class: 'hud-warm-pct' }, '0%');
-  const hudWarm = h('div', { class: 'hud-item hud-warm hidden', 'data-tip': 'Replies speed up once this finishes' },
-    h('span', { class: 'hud-label' }, 'Warming up'),
+  const hudWarm = h('div', { class: 'hud-item hud-warm hidden', 'data-tip': t("Replies speed up once this finishes") },
+    h('span', { class: 'hud-label' }, t("Warming up")),
     h('span', { class: 'hud-val hud-warm-val' }, h('span', { class: 'hud-warm-bar' }, warmFill), warmPct),
   );
   const head = h('header', { class: 'chat-head' },
     h('div', { class: 'head-left' }, expandBtn, chatTitle),
-    h('div', { class: 'head-right' }, h('div', { class: 'hud' }, hudWarm, hudItem('First token', hudTtft), hudItem('Speed', hudRate)), tasksBtn),
+    h('div', { class: 'head-right' }, h('div', { class: 'hud' }, hudWarm, hudItem(t("First token"), hudTtft), hudItem(t("Speed"), hudRate)), tasksBtn),
   );
   let warmStale: number | undefined;
   let warming = false;
@@ -1532,14 +1533,14 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   const msgs = h('div', { class: 'msgs' });
   const transcript = h('div', { class: 'transcript' }, msgs);
   const input = h('textarea', { class: 'composer-input', rows: 1, spellcheck: 'false' }) as HTMLTextAreaElement;
-  const sendBtn = h('button', { class: 'send-btn', 'data-tip': 'Send (Enter)', 'aria-label': 'Send' }, icon('send', 18)) as HTMLButtonElement;
+  const sendBtn = h('button', { class: 'send-btn', 'data-tip': t("Send (Enter)"), 'aria-label': t("Send") }, icon('send', 18)) as HTMLButtonElement;
   const mics: (() => void)[] = [];
   const micBtn = dictation(() => (text) => insertText(input, text));
   let pending: FileRef[] = [];
   let attaching = 0;
   const attachStrip = h('div', { class: 'attach-strip' });
-  const attachPrev = h('button', { class: 'attach-go prev', type: 'button', 'aria-label': 'Earlier files', onclick: () => slideAttach(-1) }, icon('chevron', 16));
-  const attachNext = h('button', { class: 'attach-go next', type: 'button', 'aria-label': 'More files', onclick: () => slideAttach(1) }, icon('chevron', 16));
+  const attachPrev = h('button', { class: 'attach-go prev', type: 'button', 'aria-label': t("Earlier files"), onclick: () => slideAttach(-1) }, icon('chevron', 16));
+  const attachNext = h('button', { class: 'attach-go next', type: 'button', 'aria-label': t("More files"), onclick: () => slideAttach(1) }, icon('chevron', 16));
   const attachRow = h('div', { class: 'attach-row hidden' }, attachStrip, attachPrev, attachNext);
   const edgeAttach = () => {
     const rest = attachStrip.scrollWidth - attachStrip.clientWidth - attachStrip.scrollLeft;
@@ -1563,19 +1564,19 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   const sees = () => !!model()?.vision;
   const attachBtn = h('button', { class: 'attach-btn', type: 'button', onclick: () => void addFiles(window.lmx.pickFiles()) }, icon('plus', 18));
   const renderAttach = () => {
-    attachBtn.dataset.tip = sees() ? 'Add files or images' : 'Add files';
+    attachBtn.dataset.tip = sees() ? t("Add files or images") : t("Add files");
     attachRow.classList.toggle('hidden', !pending.length && !attaching);
     attachStrip.replaceChildren(
       ...pending.map((r) => fileChip(r, {
         note: r.kind === 'image' && !sees() ? `${short(model())} cannot see images` : undefined,
-        sub: r.thumb ? 'Not seen' : 'Model cannot see images',
+        sub: r.thumb ? t("Not seen") : t("Model cannot see images"),
         onRemove: () => {
           pending = pending.filter((x) => x !== r);
           dropFiles([r]);
           renderAttach();
         },
       })),
-      ...(attaching ? [h('div', { class: 'fchip busy' }, h('span', { class: 'spinner-sm' }), h('span', { class: 'fchip-text' }, h('span', { class: 'fchip-name' }, 'Reading…')))] : []),
+      ...(attaching ? [h('div', { class: 'fchip busy' }, h('span', { class: 'spinner-sm' }), h('span', { class: 'fchip-text' }, h('span', { class: 'fchip-name' }, t("Reading…"))))] : []),
     );
     edgeAttach();
   };
@@ -1613,10 +1614,10 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   function fetchVoice(st: ReturnType<typeof variantsOf>[number] | undefined, v: string) {
     const at = st && st.total > 0 ? ` ${fmt((100 * st.done) / st.total)}%` : '';
     if (!st || ['missing', 'paused', 'error'].includes(st.status)) void window.lmx.download('start', 'whisper', v);
-    toast(st?.status === 'error' ? `The voice model download stopped: ${st.error ?? 'unknown reason'}. Trying again.` : !st || st.status === 'missing' ? 'Downloading the voice model. Voice typing works when it is done.' : st.status === 'paused' ? 'Resuming the voice model download.' : `The voice model is still downloading.${at}`);
+    toast(st?.status === 'error' ? `The voice model download stopped: ${st.error ?? 'unknown reason'}. Trying again.` : !st || st.status === 'missing' ? t("Downloading the voice model. Voice typing works when it is done.") : st.status === 'paused' ? t("Resuming the voice model download.") : `The voice model is still downloading.${at}`);
   }
   function dictation(begin: () => (text: string) => void): HTMLButtonElement {
-    const btn = h('button', { class: 'mic-btn', type: 'button', 'data-tip': 'Talk instead of typing', 'aria-label': 'Voice typing' }, icon('mic', 18)) as HTMLButtonElement;
+    const btn = h('button', { class: 'mic-btn', type: 'button', 'data-tip': t("Talk instead of typing"), 'aria-label': t("Voice typing") }, icon('mic', 18)) as HTMLButtonElement;
     let rec: Recorder | null = null;
     let timer: number | undefined;
     let transcribing = false;
@@ -1629,13 +1630,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         const s = Math.floor((Date.now() - rec.started) / 1000);
         const lvl = Math.min(1, rec.level() * 9);
         btn.replaceChildren(h('span', { class: 'mic-dot', style: { transform: `scale(${(1 + lvl * 0.9).toFixed(2)})` } }), h('span', { class: 'mic-time' }, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`));
-        btn.dataset.tip = 'Stop and turn speech into text (Esc cancels)';
+        btn.dataset.tip = t("Stop and turn speech into text (Esc cancels)");
       } else if (transcribing) {
         btn.replaceChildren(h('span', { class: 'spinner-sm' }));
-        btn.dataset.tip = 'Turning speech into text…';
+        btn.dataset.tip = t("Turning speech into text…");
       } else {
         btn.replaceChildren(icon('mic', 18));
-        btn.dataset.tip = voiceVariant() === 'off' ? 'Voice typing: pick a voice model in Settings' : 'Talk instead of typing';
+        btn.dataset.tip = voiceVariant() === 'off' ? t("Voice typing: pick a voice model in Settings") : t("Talk instead of typing");
       }
       if (turned) fitVideo();
     };
@@ -1650,13 +1651,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         try {
           const pcm = await r.stop();
           if (pcm.length < 16000 * 0.4) {
-            toast('That was too short to hear anything.');
+            toast(t("That was too short to hear anything."));
             return;
           }
           const out = await transcribe(pcm, voiceVariant(), store.load<string>('voiceLang', 'auto'));
           const text = out.text.trim();
           if (!text) {
-            toast('No speech was heard. Try again a little closer to the mic.');
+            toast(t("No speech was heard. Try again a little closer to the mic."));
             return;
           }
           put(text);
@@ -1670,7 +1671,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       }
       const v = voiceVariant();
       if (v === 'off') {
-        toast('Pick a voice model in Settings → Voice to talk instead of typing.');
+        toast(t("Pick a voice model in Settings → Voice to talk instead of typing."));
         openSettingsAt('voice');
         return;
       }
@@ -1692,7 +1693,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         draw();
       } catch (err) {
         const name = err instanceof DOMException ? err.name : '';
-        toast(name === 'NotFoundError' ? `No microphone was found on this ${PC}. Plug one in to use voice typing.` : name === 'NotAllowedError' ? window.lmx.platform === 'win32' ? 'The microphone is blocked. Allow desktop apps to use it in Windows Settings → Privacy → Microphone.' : window.lmx.platform === 'darwin' ? 'The microphone is blocked. Allow LocalMaxxer in System Settings → Privacy & Security → Microphone.' : 'The microphone is blocked. Allow it in your sound settings.' : 'LocalMaxxer could not start the microphone.');
+        toast(name === t("NotFoundError") ? `No microphone was found on this ${PC}. Plug one in to use voice typing.` : name === t("NotAllowedError") ? window.lmx.platform === 'win32' ? t("The microphone is blocked. Allow desktop apps to use it in Windows Settings → Privacy → Microphone.") : window.lmx.platform === 'darwin' ? t("The microphone is blocked. Allow LocalMaxxer in System Settings → Privacy & Security → Microphone.") : t("The microphone is blocked. Allow it in your sound settings.") : t("LocalMaxxer could not start the microphone."));
       }
     };
     btn.addEventListener('mousedown', (e) => e.preventDefault());
@@ -1767,11 +1768,11 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     running: () => imageRun,
     mediaUrl: (p) => mediaUrl(p),
     generate: (text, w, hh, mode) => imageRequest(text, w, hh, mode),
-    again: (it) => void makeImage(it.prompt, it.width, it.height, undefined, { ask: 'Another take', thread: threadOf(it) }),
+    again: (it) => void makeImage(it.prompt, it.width, it.height, undefined, { ask: t("Another take"), thread: threadOf(it) }),
     stop: () => {
       if (imageRun) send({ type: 'image_stop', id: imageRun.id });
     },
-    copy: (p) => void window.lmx.copyImage(p).then((ok) => toast(ok ? 'Image copied.' : 'Could not copy the image.')),
+    copy: (p) => void window.lmx.copyImage(p).then((ok) => toast(ok ? t("Image copied.") : t("Could not copy the image."))),
     showItem: (p) => void window.lmx.showItem(p),
     open: (p) => void showImage(p),
     chatBusy: () => answering(),
@@ -1804,7 +1805,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   for (const v of [imageView.el, clipView.el]) {
     const reopen = iconBtn('sidebar', `Show sidebar (${KEY}B)`, () => setCollapsed(false), 'float hidden');
     reopenBtns.push(reopen);
-    v.prepend(reopen, h('button', { class: 'icon-btn float-r', type: 'button', title: 'Show or hide the side panel', 'aria-label': 'Show or hide the side panel', onclick: () => panel.toggle(panel.open ? undefined : 'media') }, h('span', { class: 'mirror-x' }, icon('sidebar', 16))));
+    v.prepend(reopen, h('button', { class: 'icon-btn float-r', type: 'button', title: t("Show or hide the side panel"), 'aria-label': t("Show or hide the side panel"), onclick: () => panel.toggle(panel.open ? undefined : 'media') }, h('span', { class: 'mirror-x' }, icon('sidebar', 16))));
   }
   const toastEl = h('div', { class: 'toast' });
   const appEl = h('div', { class: 'app' }, sidebar, chatView, modelsView, jobView, imageView.el, clipView.el, sidebarPeek, toastEl);
@@ -1836,7 +1837,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const b = jobs.find((x) => x.id === current!.jobId);
       heroMark.replaceChildren(b ? botAvatar(b.look, maxx.mood(b.id), 76) : logo(48));
       greetEl.textContent = b ? `Hi, I am ${b.name}` : withName(hello);
-      heroSub.replaceChildren(h('p', { class: 'sub' }, b && ruler(b, cycles) ? `I work in the cycle “${ruler(b, cycles)!.name}”. Take me out of it to run me alone.` : b?.prompt.trim() || b?.skill ? 'Press Run or ask me something.' : 'I need a job first.'));
+      heroSub.replaceChildren(h('p', { class: 'sub' }, b && ruler(b, cycles) ? `I work in the cycle “${ruler(b, cycles)!.name}”. Take me out of it to run me alone.` : b?.prompt.trim() || b?.skill ? t("Press Run or ask me something.") : t("I need a job first.")));
       if (composer.parentElement !== chatView) chatView.append(composer);
       return;
     }
@@ -1846,16 +1847,16 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const vid = isVideoChat();
       const here = !!m && (haveModel() || variantsOf(m.id).some((v) => v.status === 'done'));
       const ready = !m || here || store.load<string | null>('offerOff', null) === m.id;
-      greetEl.textContent = vid ? 'What video should we make?' : withName(hello);
+      greetEl.textContent = vid ? t("What video should we make?") : withName(hello);
       chatView.classList.toggle('video-mode', vid);
       heroSub.replaceChildren(
         vid && ready
-          ? h('div', { class: 'vid-start' }, h('p', { class: 'sub' }, m && here ? `${short(m)} running privately on your ${PC}` : 'Pick a model to start'), engineSeg('qwen', setVideoEngine))
+          ? h('div', { class: 'vid-start' }, h('p', { class: 'sub' }, m && here ? `${short(m)} running privately on your ${PC}` : t("Pick a model to start")), engineSeg('qwen', setVideoEngine))
           : ready
-          ? h('p', { class: 'sub' }, m && here ? `${short(m)} running privately on your ${PC}` : 'Pick a model to start')
+          ? h('p', { class: 'sub' }, m && here ? `${short(m)} running privately on your ${PC}` : t("Pick a model to start"))
           : h('div', { class: 'card dl-card' },
-              iconBtn('close', 'Close', () => { store.save('offerOff', m.id); renderAll(); }, 'sm dl-close'),
-              h('div', { class: 'dl-title' }, `Download ${m.name} to ${isVideoChat() ? 'make videos' : 'start chatting'}`),
+              iconBtn('close', t("Close"), () => { store.save('offerOff', m.id); renderAll(); }, 'sm dl-close'),
+              h('div', { class: 'dl-title' }, `Download ${m.name} to ${isVideoChat() ? t("make videos") : t("start chatting")}`),
               h('div', { class: 'dl-sub' }, `It is saved on this ${PC} and checked for integrity before it is used.`),
               downloadPanel(m.id, { prefer: m.plan?.pack }),
             ),
@@ -1886,7 +1887,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   function thinkEl(m: Msg, live: boolean): HTMLElement | null {
     if (!m.reasoning) return null;
     const running = live && m.thinkMs === undefined;
-    const label = running ? h('span', { class: 'think-live' }, 'Thinking') : h('span', null, m.thinkMs !== undefined ? `Thought for ${fmt(m.thinkMs / 1000, 1)} s` : 'Thoughts');
+    const label = running ? h('span', { class: 'think-live' }, t("Thinking")) : h('span', null, m.thinkMs !== undefined ? `Thought for ${fmt(m.thinkMs / 1000, 1)} s` : t("Thoughts"));
     const body = h('div', { class: 'md think-body' });
     body.append(renderMarkdown(m.reasoning));
     const d = h('details', { class: `think ${running ? 'running' : ''}` }, h('summary', null, icon('brain', 13), label, h('span', { class: 'think-chev' }, icon('chevron', 13))), body) as HTMLDetailsElement;
@@ -1960,7 +1961,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     mediaCache.delete(p);
     const url = await mediaUrl(p);
     if (!url) {
-      toast('That image file is gone. It may have been moved or deleted.');
+      toast(t("That image file is gone. It may have been moved or deleted."));
       return;
     }
     const it = images.find((x) => x.path === p);
@@ -1971,7 +1972,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     mediaCache.delete(p);
     const url = await mediaUrl(p);
     if (!url) {
-      toast('That video file is gone. It may have been moved or deleted.');
+      toast(t("That video file is gone. It may have been moved or deleted."));
       return;
     }
     const v = videos.find((x) => x.path === p);
@@ -2069,7 +2070,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   function summaryDivider(text: string): HTMLElement {
     const body = h('div', { class: 'md summary-body' });
     body.append(renderMarkdown(text));
-    return h('details', { class: 'summary-div' }, h('summary', null, icon('compress', 13), h('span', null, 'Earlier messages were compacted into a summary'), h('span', { class: 'think-chev' }, icon('chevron', 13))), body);
+    return h('details', { class: 'summary-div' }, h('summary', null, icon('compress', 13), h('span', null, t("Earlier messages were compacted into a summary")), h('span', { class: 'think-chev' }, icon('chevron', 13))), body);
   }
 
   function reuseOf(s: Stats): string | null {
@@ -2088,7 +2089,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (m.role === 'user') {
       const actions = h('div', { class: 'msg-actions' },
         copyButton(() => m.text),
-        h('button', { class: 'copy-btn', type: 'button', title: 'Edit and send again (replaces the replies after it)', onclick: () => editFrom(index) }, icon('edit', 14), h('span', null, 'Edit')),
+        h('button', { class: 'copy-btn', type: 'button', title: t("Edit and send again (replaces the replies after it)"), onclick: () => editFrom(index) }, icon('edit', 14), h('span', null, t("Edit"))),
       );
       const files = m.files?.length ? h('div', { class: 'msg-files' }, ...m.files.map((r) => fileChip(r, { onOpen: r.path ? () => void window.lmx.showItem(r.path) : undefined }))) : null;
       return h('div', { class: 'msg user' }, h('div', { class: 'user-col' }, files, m.text ? h('div', { class: 'bubble' }, ...linkify(m.text)) : null, actions));
@@ -2105,14 +2106,14 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
           h('span', null, `${fmt(s.tok_s, 1)} tok/s`),
           h('span', null, `first token ${fmt(s.ttft_ms)} ms`),
           m.skills?.length ? h('span', { class: 'meta-skill', title: m.skills.join('\n') }, m.skills.length === 1 ? `skill: ${m.skills[0]}` : `${m.skills.length} skills`) : null,
-          reuse ? h('span', { title: 'How much of the conversation was already in memory, so it did not have to be read again' }, reuse) : null,
+          reuse ? h('span', { title: t("How much of the conversation was already in memory, so it did not have to be read again") }, reuse) : null,
           m.cancelled ? h('span', null, 'stopped') : null,
         )
       : null;
     const actions = m.text
       ? h('div', { class: 'msg-actions' },
           copyButton(() => m.text),
-          last ? h('button', { class: 'copy-btn', type: 'button', title: 'Write this answer again', onclick: () => regenerate() }, icon('retry', 14), h('span', null, 'Retry')) : null,
+          last ? h('button', { class: 'copy-btn', type: 'button', title: t("Write this answer again"), onclick: () => regenerate() }, icon('retry', 14), h('span', null, t("Retry"))) : null,
           meta,
         )
       : meta;
@@ -2121,14 +2122,14 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   }
 
   const SECTIONS: [string, string, string][] = [
-    ['you', 'user', 'Your name'],
-    ['model', 'memory', 'Model & memory'],
-    ['voice', 'mic', 'Voice'],
-    ['agent', 'agent', 'Tools'],
-    ['privacy', 'lock', 'Privacy & security'],
-    ['look', 'palette', 'Appearance'],
-    ['chats', 'chat', 'Chats'],
-    ['storage', 'folder', 'Storage'],
+    ['you', 'user', t("Your name")],
+    ['model', 'memory', t("Model & memory")],
+    ['voice', 'mic', t("Voice")],
+    ['agent', 'agent', t("Tools")],
+    ['privacy', 'lock', t("Privacy & security")],
+    ['look', 'palette', t("Appearance")],
+    ['chats', 'chat', t("Chats")],
+    ['storage', 'folder', t("Storage")],
     ['pc', 'cpu', `This ${PC}`],
   ];
 
@@ -2181,12 +2182,12 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     row: ownRow,
     done: (_, name) => toast(`${name} is ready.`),
   });
-  const KIND_WORDS: Record<Kind, string> = { '': 'Popular', free: 'Uncensored', image: 'Image', video: 'Video' };
+  const KIND_WORDS: Record<Kind, string> = { '': t("Popular"), free: t("Uncensored"), image: t("Image"), video: t("Video") };
   const allTitle = (): string => `All Models (${KIND_WORDS[explore.kind]})`;
   function markTab() {
     modelsView.querySelectorAll<HTMLElement>('.set-link[data-tab]').forEach((x) => x.classList.toggle('on', x.dataset.tab === (modelTab === 'all' ? `all${explore.kind}` : modelTab)));
-    const t = modelsView.querySelector('.set-page-title');
-    if (t && (modelTab === 'all' || modelTab === 'search')) t.textContent = modelTab === 'search' ? 'Search Models' : allTitle();
+    const titleEl = modelsView.querySelector('.set-page-title');
+    if (titleEl && (modelTab === 'all' || modelTab === 'search')) titleEl.textContent = modelTab === 'search' ? t("Search Models") : allTitle();
   }
   function openPage(p: 'app' | 'models', tab?: ModelTab) {
     if (held(() => openPage(p, tab))) return;
@@ -2215,7 +2216,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (view === 'clip') clipView.render();
   });
   function renderModels() {
-    const micSlot = h('div', { class: 'mic-slot' }, h('span', { class: 'set-muted' }, 'Looking for microphones…'));
+    const micSlot = h('div', { class: 'mic-slot' }, h('span', { class: 'set-muted' }, t("Looking for microphones…")));
     void microphones().then((mics) => {
       if (!mics.length) {
         micSlot.replaceChildren(h('span', { class: 'set-muted' }, `No microphone found on this ${PC}`));
@@ -2280,7 +2281,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         slot.replaceChildren(h('span', { class: 'spinner-sm' }));
         await window.lmx.openRepo(x.repo);
         const r = await window.lmx.getModel(x.repo, x.version);
-        if (!r.ok) toast(r.error ?? 'The download could not start.');
+        if (!r.ok) toast(r.error ?? t("The download could not start."));
         await refreshDownloads();
         draw();
       };
@@ -2307,7 +2308,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         row.replaceChildren(
           faceOf(info.maker, 38),
           h('div', { class: 'tier-main' },
-            h('div', { class: 'tier-name' }, h('span', null, info.name), h('span', { class: 'tier-ver' }, info.bits), h('span', { class: 'kind plain' }, icon('image', 13), 'Image'), (g?.vram_gb ?? 0) + 0.5 < info.vram ? sharedTag() : null),
+            h('div', { class: 'tier-name' }, h('span', null, info.name), h('span', { class: 'tier-ver' }, info.bits), h('span', { class: 'kind plain' }, icon('image', 13), t("Image")), (g?.vram_gb ?? 0) + 0.5 < info.vram ? sharedTag() : null),
             factRow({ size: total }),
           ),
           acts,
@@ -2335,29 +2336,29 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         clearArmed = false;
         clearAllChats();
       },
-    }, icon('trash', 14), clearArmed ? `Click again to delete all ${chats.length}` : 'Clear all chats');
+    }, icon('trash', 14), clearArmed ? `Click again to delete all ${chats.length}` : t("Clear all chats"));
     const loadSw = h('button', {
       class: `switch ${lm ? 'on' : ''}`, role: 'switch', 'aria-checked': String(!!lm), type: 'button',
       disabled: loading || answering() || (!lm && !haveModel()),
-      title: lm ? 'Unload and free the memory' : 'Load the model now',
+      title: lm ? t("Unload and free the memory") : t("Load the model now"),
       onclick: () => { if (lm) unloadModel(); else if (cm) loadModel(cm.id); },
     }, h('span', { class: 'knob' }));
     const sec = (id: string, ic: string, title: string, ...body: (HTMLElement | null)[]) =>
       h('section', { class: 'set-sec', id: `set-${id}`, 'data-sec': id }, h('h3', { class: 'set-h' }, icon(ic, 16), title), ...body);
     const tabLink = (id: string, ic: string | null, label: string, fn: () => void) => h('button', { class: `set-link ${ic ? '' : 'sub'}`, 'data-tab': id, type: 'button', onclick: fn }, ic === 'turbo' ? turboMark(20) : ic ? icon(ic, 15) : null, label);
     const nav = h('nav', { class: 'set-nav' },
-      h('button', { class: 'set-back', type: 'button', onclick: () => goBack() }, icon('chevron', 14), 'Back'),
+      h('button', { class: 'set-back', type: 'button', onclick: () => goBack() }, icon('chevron', 14), t("Back")),
       ...(page === 'models'
         ? [
-            tabLink('turbo', 'turbo', 'Turbo Models', () => toTab('turbo')),
-            tabLink('every', 'brain', 'All Models', () => toTab('all', '')),
-            tabLink('all', null, 'Popular', () => toTab('all', '')),
-            tabLink('allfree', null, 'Uncensored', () => toTab('all', 'free')),
-            tabLink('allimage', null, 'Image', () => toTab('all', 'image')),
-            tabLink('allvideo', null, 'Video', () => toTab('all', 'video')),
-            tabLink('import', 'folder', 'Import', () => toTab('import')),
-            tabLink('search', 'search', 'Search Models', () => toTab('search')),
-            tabLink('installed', 'download', 'Installed', () => toTab('installed')),
+            tabLink('turbo', 'turbo', t("Turbo Models"), () => toTab('turbo')),
+            tabLink('every', 'brain', t("All Models"), () => toTab('all', '')),
+            tabLink('all', null, t("Popular"), () => toTab('all', '')),
+            tabLink('allfree', null, t("Uncensored"), () => toTab('all', 'free')),
+            tabLink('allimage', null, t("Image"), () => toTab('all', 'image')),
+            tabLink('allvideo', null, t("Video"), () => toTab('all', 'video')),
+            tabLink('import', 'folder', t("Import"), () => toTab('import')),
+            tabLink('search', 'search', t("Search Models"), () => toTab('search')),
+            tabLink('installed', 'download', t("Installed"), () => toTab('installed')),
           ]
         : SECTIONS.map(([id, ic, label]) => h('button', {
             class: `set-link ${section === id ? 'on' : ''}`, type: 'button',
@@ -2378,7 +2379,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       };
       const voiceRow = (s: DlState): HTMLElement => h('div', { class: 'card tier-row' },
         faceOf(faceName(s.model), 38),
-        h('div', { class: 'tier-main' }, h('div', { class: 'tier-name' }, h('span', null, s.label), h('span', { class: 'kind plain' }, icon(s.model === 'whisper' ? 'mic' : 'sound', 13), s.model === 'whisper' ? 'Voice typing' : 'Narrator')), factRow({ size: s.total })),
+        h('div', { class: 'tier-main' }, h('div', { class: 'tier-name' }, h('span', null, s.label), h('span', { class: 'kind plain' }, icon(s.model === 'whisper' ? 'mic' : 'sound', 13), s.model === 'whisper' ? t("Voice typing") : t("Narrator"))), factRow({ size: s.total })),
         h('div', { class: 'row-acts' }, h('button', { class: 'icon-btn sm2', type: 'button', title: 'Delete', 'aria-label': `Delete ${s.label}`, onclick: () => void window.lmx.download('remove', s.model, s.variant).then(() => renderModels()) }, icon('trash', 15))));
       const image = imageVariants().filter((v) => here.some((s) => s.model === imageHome(v) && s.variant === v));
       const film = clipVariants().filter((v) => here.some((s) => s.model === clipHome(v) && s.variant === v));
@@ -2387,56 +2388,68 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const clipLine = (v: string): HTMLElement => {
         const k = clipKind(v)!;
         const el = h('div', { class: 'card tier-row' });
-        watch(el, () => el.replaceChildren(faceOf(k.maker, 38), h('div', { class: 'tier-main' }, h('div', { class: 'tier-name' }, h('span', null, k.name), h('span', { class: 'tier-ver' }, k.bits), h('span', { class: 'kind plain' }, icon('film', 13), 'Video')), factRow({ size: clipSize(v) })), clipActs(v)));
+        watch(el, () => el.replaceChildren(faceOf(k.maker, 38), h('div', { class: 'tier-main' }, h('div', { class: 'tier-name' }, h('span', null, k.name), h('span', { class: 'tier-ver' }, k.bits), h('span', { class: 'kind plain' }, icon('film', 13), t("Video"))), factRow({ size: clipSize(v) })), clipActs(v)));
         return el;
       };
-      if (!chat.length && !image.length && !film.length && !voice.length) return [h('div', { class: 'ex-none' }, h('b', null, 'No models yet'), h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => toTab('turbo') }, 'Turbo Models'))];
+      if (!chat.length && !image.length && !film.length && !voice.length) return [h('div', { class: 'ex-none' }, h('b', null, t("No models yet")), h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => toTab('turbo') }, t("Turbo Models")))];
       return [
-        ...group('Chat', chat.map(chatRow)),
-        ...group('Image', image.map(imageRow)),
-        ...group('Video', film.map(clipLine)),
-        ...group('Voice', voice.map(voiceRow)),
+        ...group(t("Chat"), chat.map(chatRow)),
+        ...group(t("Image"), image.map(imageRow)),
+        ...group(t("Video"), film.map(clipLine)),
+        ...group(t("Voice"), voice.map(voiceRow)),
         wipeRow(chat.length + image.length + film.length + voice.length)!,
       ];
     };
     const models = (): HTMLElement => {
-      const title = modelTab === 'turbo' ? 'Turbo Models' : modelTab === 'installed' ? 'Installed' : modelTab === 'search' ? 'Search Models' : modelTab === 'import' ? 'Import' : allTitle();
+      const title = modelTab === 'turbo' ? t("Turbo Models") : modelTab === 'installed' ? t("Installed") : modelTab === 'search' ? t("Search Models") : modelTab === 'import' ? t("Import") : allTitle();
       return h('div', { class: 'set-content wide' },
         h('h2', { class: 'set-page-title' }, modelTab === 'turbo' ? turboMark(38) : null, title),
-        modelTab === 'turbo' ? h('p', { class: 'set-lead' }, 'We tested these models and made our engine extra fast for them. All other models run on our general engine.') : null,
+        modelTab === 'turbo' ? h('p', { class: 'set-lead' }, t("We tested these models and made our engine extra fast for them. All other models run on our general engine.")) : null,
         ...(modelTab === 'turbo' ? [kinds(), ...tiers()] : modelTab === 'installed' ? installed() : modelTab === 'import' ? [importer] : [explore.el]),
       );
     };
     const content = page === 'models' ? models() : h('div', { class: 'set-content' },
-      h('h2', { class: 'set-page-title' }, 'Settings'),
-      sec('you', 'user', 'Your name',
+      h('h2', { class: 'set-page-title' }, t("Settings")),
+      sec('you', 'user', t("Your name"),
         h('div', { class: 'card set-card' }, nameRow()),
       ),
-      sec('model', 'memory', 'Model & memory',
+      sec('language', 'globe', t("Interface language"),
         h('div', { class: 'card set-card' },
-          setRow(lm ? `${lm.name} is loaded` : loading ? 'Loading…' : 'No model loaded', lm ? `${vlabel(lm.id)} · ${ctxLabel(loadedCtx)} context${inTurbo(lm.id) && turboOf(lm.id) ? ' · Turbo on' : ''}` : 'Loads automatically when you send a message.', loadSw),
+          setRow(t("Language"), t("Changes the words LocalMaxxer uses. It does not change the language the AI answers in."), select([
+            { value: 'en', label: 'English' },
+            { value: 'zh', label: 'Chinese (Simplified)' },
+          ], getLang() === 'zh' ? 'zh' : 'en', async (v) => {
+            await window.lmx.setLang(v as 'en' | 'zh');
+            store.save('lang', v);
+            window.location.reload();
+          }, { cls: 'sel-plain' })),
+        ),
+      ),
+      sec('model', 'memory', t("Model & memory"),
+        h('div', { class: 'card set-card' },
+          setRow(lm ? t("{0} is loaded", lm.name) : loading ? t("Loading…") : t("No model loaded"), lm ? `${vlabel(lm.id)} · ${ctxLabel(loadedCtx)} context${inTurbo(lm.id) && turboOf(lm.id) ? ' · Turbo on' : ''}` : t("Loads automatically when you send a message."), loadSw),
           h('div', { class: 'mem-grid' },
-            memBar('RAM', mem.ram_mb, ctx.hw.ram.total_gb, 'Model files and working memory used by the engine'),
-            memBar('Graphics memory', mem.vram_mb, g ? g.vram_gb : null, gpuOff ? `Not used: ${gpuOff}` : 'Model layers and the expert cache on the GPU'),
+            memBar('RAM', mem.ram_mb, ctx.hw.ram.total_gb, t("Model files and working memory used by the engine")),
+            memBar(t("Graphics memory"), mem.vram_mb, g ? g.vram_gb : null, gpuOff ? `Not used: ${gpuOff}` : t("Model layers and the expert cache on the GPU")),
           ),
-          setRow('Maximum speed', maxSpeed ? `On, for every model. Turn it off if your ${PC} gets too loud or hot.` : 'Off: quieter and cooler, but slower, most of all with long prompts.', h('button', {
-            class: `switch ${maxSpeed ? 'on' : ''}`, role: 'switch', 'aria-checked': String(maxSpeed), type: 'button', 'data-tip': `Turn ${maxSpeed ? 'off' : 'on'}. ${lm ? `${short(lm)} is offloaded and loads again.` : 'The engine restarts.'}`,
+          setRow(t("Maximum speed"), maxSpeed ? `On, for every model. Turn it off if your ${PC} gets too loud or hot.` : t("Off: quieter and cooler, but slower, most of all with long prompts."), h('button', {
+            class: `switch ${maxSpeed ? 'on' : ''}`, role: 'switch', 'aria-checked': String(maxSpeed), type: 'button', 'data-tip': `Turn ${maxSpeed ? 'off' : 'on'}. ${lm ? `${short(lm)} is offloaded and loads again.` : t("The engine restarts.")}`,
             onclick: () => void setSpeed(),
           }, h('span', { class: 'knob' }))),
-          setRow('Turn the model off when idle', 'Frees all its memory after a quiet period. It reloads on your next message.',
-            select([['0', 'Never'], ['5', 'After 5 min'], ['15', 'After 15 min'], ['30', 'After 30 min'], ['60', 'After 1 hour']].map(([value, label]) => ({ value, label })), String(idleMins()), (v) => {
+          setRow(t("Turn the model off when idle"), t("Frees all its memory after a quiet period. It reloads on your next message."),
+            select([['0', 'Never'], ['5', t("After 5 min")], ['15', t("After 15 min")], ['30', t("After 30 min")], ['60', t("After 1 hour")]].map(([value, label]) => ({ value, label })), String(idleMins()), (v) => {
               store.save('idleMins', Number(v));
               sendIdle();
             }, { cls: 'sel-plain' })),
         ),
       ),
-      sec('voice', 'mic', 'Voice',
+      sec('voice', 'mic', t("Voice"),
         h('div', { class: 'card set-card' },
-          setRow('Voice typing', `Talk instead of typing: the mic button in the chat box turns your speech into text, fully on this ${PC}.`, select([
-            { value: 'off', label: 'Off' },
-            { value: 'base', label: 'Whisper Base', sub: '148 MB · fastest, good for clear speech' },
-            { value: 'small', label: 'Whisper Small', sub: '488 MB · more accurate, still quick' },
-            { value: 'turbo', label: 'Whisper Large v3 Turbo', sub: '574 MB · most accurate' },
+          setRow(t("Voice typing"), `Talk instead of typing: the mic button in the chat box turns your speech into text, fully on this ${PC}.`, select([
+            { value: 'off', label: t("Off") },
+            { value: 'base', label: t("Whisper Base"), sub: t("148 MB · fastest, good for clear speech") },
+            { value: 'small', label: t("Whisper Small"), sub: t("488 MB · more accurate, still quick") },
+            { value: 'turbo', label: t("Whisper Large v3 Turbo"), sub: t("574 MB · most accurate") },
           ], store.load<string>('voice', 'off'), (v) => {
             store.save('voice', v);
             if (v !== 'off' && variantsOf('whisper').find((x) => x.variant === v)?.status !== 'done') void window.lmx.download('start', 'whisper', v);
@@ -2444,44 +2457,44 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
             renderMic();
           }, { cls: 'sel-plain', width: 300 })),
           store.load<string>('voice', 'off') !== 'off' ? h('div', { class: 'set-dl' }, downloadPanel('whisper', { variant: store.load<string>('voice', 'off'), removable: true })) : null,
-          setRow('Microphone', 'Which microphone voice typing listens to.', micSlot),
-          setRow('Language', 'Auto-detect works for most speech. Pick your language if it guesses wrong.', select(
-            [['auto', 'Auto-detect'], ['en', 'English'], ['es', 'Spanish'], ['de', 'German'], ['fr', 'French'], ['it', 'Italian'], ['pt', 'Portuguese'], ['nl', 'Dutch'], ['pl', 'Polish'], ['ru', 'Russian'], ['uk', 'Ukrainian'], ['sr', 'Serbian'], ['hr', 'Croatian'], ['tr', 'Turkish'], ['ar', 'Arabic'], ['hi', 'Hindi'], ['zh', 'Chinese'], ['ja', 'Japanese'], ['ko', 'Korean']].map(([value, label]) => ({ value, label })),
+          setRow(t("Microphone"), t("Which microphone voice typing listens to."), micSlot),
+          setRow(t("Language"), t("Auto-detect works for most speech. Pick your language if it guesses wrong."), select(
+            [['auto', t("Auto-detect")], ['en', t("English")], ['es', t("Spanish")], ['de', t("German")], ['fr', t("French")], ['it', t("Italian")], ['pt', t("Portuguese")], ['nl', t("Dutch")], ['pl', t("Polish")], ['ru', t("Russian")], ['uk', t("Ukrainian")], ['sr', t("Serbian")], ['hr', t("Croatian")], ['tr', t("Turkish")], ['ar', t("Arabic")], ['hi', t("Hindi")], ['zh', t("Chinese")], ['ja', t("Japanese")], ['ko', t("Korean")]].map(([value, label]) => ({ value, label })),
             store.load<string>('voiceLang', 'auto'), (v) => store.save('voiceLang', v), { cls: 'sel-plain', width: 220 })),
           voiceSettings(),
           h('div', { class: 'set-note' }, icon('info', 14), `Press the mic in the chat box to talk, and press it again to stop. Speech is turned into text on this ${PC} and never leaves it.`),
         ),
       ),
-      sec('agent', 'agent', 'Tools',
+      sec('agent', 'agent', t("Tools"),
         h('div', { class: 'card set-card' },
-          setRow('Let the AI use tools', 'The AI can read and edit files in each chat’s folder, run commands and use the web when a question needs it, and just answers when it does not.', h('button', {
+          setRow(t("Let the AI use tools"), t("The AI can read and edit files in each chat’s folder, run commands and use the web when a question needs it, and just answers when it does not."), h('button', {
             class: `switch ${toolsOn ? 'on' : ''}`, role: 'switch', 'aria-checked': String(toolsOn), type: 'button',
             onclick: () => { toolsOn = !toolsOn; renderControls(); renderModels(); },
           }, h('span', { class: 'knob' }))),
-          setRow('Search engine', `Used when the AI searches the web. Searches go from this ${PC} straight to that site. If one does not answer, the next one is used.`, select([
-            { value: 'mixed', label: 'Mixed', sub: 'Takes turns between all four' },
-            { value: 'google', label: 'Google' },
-            { value: 'duckduckgo', label: 'DuckDuckGo' },
-            { value: 'bing', label: 'Bing' },
-            { value: 'brave', label: 'Brave Search' },
+          setRow(t("Search engine"), `Used when the AI searches the web. Searches go from this ${PC} straight to that site. If one does not answer, the next one is used.`, select([
+            { value: 'mixed', label: t("Mixed"), sub: t("Takes turns between all four") },
+            { value: 'google', label: t("Google") },
+            { value: 'duckduckgo', label: t("DuckDuckGo") },
+            { value: 'bing', label: t("Bing") },
+            { value: 'brave', label: t("Brave Search") },
           ], agentCfg?.search ?? 'mixed', async (v) => { agentCfg = await window.lmx.agentSettings({ search: v as AgentSettings['search'] }); }, { cls: 'sel-plain' })),
-          setRow('Research limit', 'The most the AI may search and read online before it answers. Also for bots.', select([
-            { value: 'none', label: 'No limit' },
-            { value: 'quick', label: 'Quick · 4 lookups' },
-            { value: 'balanced', label: 'Balanced · 8 lookups' },
-            { value: 'deep', label: 'Deep · 16 lookups' },
+          setRow(t("Research limit"), t("The most the AI may search and read online before it answers. Also for bots."), select([
+            { value: 'none', label: t("No limit") },
+            { value: 'quick', label: t("Quick · 4 lookups") },
+            { value: 'balanced', label: t("Balanced · 8 lookups") },
+            { value: 'deep', label: t("Deep · 16 lookups") },
           ], research(), (v) => store.save('researchLimit', v), { cls: 'sel-plain', width: 290 })),
-          setRow('Thinking limit', 'The most the AI may think before each answer. Steps that use tools get a shorter limit. Lower is faster.', select([
-            { value: 'short', label: 'Short · 1,000 tokens' },
-            { value: 'medium', label: 'Medium · 3,000 tokens' },
-            { value: 'long', label: 'Long · 12,000 tokens' },
-            { value: 'none', label: 'No limit' },
+          setRow(t("Thinking limit"), t("The most the AI may think before each answer. Steps that use tools get a shorter limit. Lower is faster."), select([
+            { value: 'short', label: t("Short · 1,000 tokens") },
+            { value: 'medium', label: t("Medium · 3,000 tokens") },
+            { value: 'long', label: t("Long · 12,000 tokens") },
+            { value: 'none', label: t("No limit") },
           ], thinkLimit(), (v) => store.save('thinkLimit', v), { cls: 'sel-plain', width: 290 })),
         ),
       ),
-      sec('privacy', 'lock', 'Privacy & security',
+      sec('privacy', 'lock', t("Privacy & security"),
         h('div', { class: 'card set-card' },
-          setRow('App lock', store.vaultOn() ? 'On. LocalMaxxer asks for your PIN when it opens. Chats and bots are stored encrypted (AES-256, key made from your PIN with scrypt). Three wrong PINs erase everything.' : 'Ask for a PIN when LocalMaxxer opens and keep chats and jobs encrypted on disk. Three wrong PINs erase everything.', h('button', {
+          setRow(t("App lock"), store.vaultOn() ? t("On. LocalMaxxer asks for your PIN when it opens. Chats and bots are stored encrypted (AES-256, key made from your PIN with scrypt). Three wrong PINs erase everything.") : t("Ask for a PIN when LocalMaxxer opens and keep chats and jobs encrypted on disk. Three wrong PINs erase everything."), h('button', {
             class: `switch ${store.vaultOn() ? 'on' : ''}`, role: 'switch', 'aria-checked': String(store.vaultOn()), type: 'button',
             onclick: async () => {
               if (!store.vaultOn()) {
@@ -2491,9 +2504,9 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
                   if (done) store.useVault(data);
                   return done;
                 });
-                if (ok) toast('App lock is on. LocalMaxxer restarts once to remove the old unencrypted copies.');
+                if (ok) toast(t("App lock is on. LocalMaxxer restarts once to remove the old unencrypted copies."));
               } else {
-                const ok = await askPin('Turn off the app lock', 'Enter your PIN. Chats are then stored without encryption.', async (pin) => {
+                const ok = await askPin(t("Turn off the app lock"), t("Enter your PIN. Chats are then stored without encryption."), async (pin) => {
                   store.flushNow();
                   const mem = store.secureData();
                   const r = await window.lmx.lockDisable(pin);
@@ -2501,43 +2514,43 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
                     store.leaveVault(mem);
                     return null;
                   }
-                  if (r.unsaved) return 'Your chats could not be saved without the lock. Free some space, then try again.';
-                  return r.wipe ? 'Too many wrong PINs. Erasing everything…' : `Wrong PIN. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left before everything is erased.`;
+                  if (r.unsaved) return t("Your chats could not be saved without the lock. Free some space, then try again.");
+                  return r.wipe ? t("Too many wrong PINs. Erasing everything…") : `Wrong PIN. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left before everything is erased.`;
                 });
-                if (ok) toast('App lock is off.');
+                if (ok) toast(t("App lock is off."));
               }
               renderModels();
             },
           }, h('span', { class: 'knob' }))),
-          store.vaultOn() ? setRow('Lock now', 'Closes your chats until the PIN is entered again.', h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { store.flushNow(); window.setTimeout(() => void window.lmx.lockNow(), 450); } }, icon('lock', 14), 'Lock')) : null,
+          store.vaultOn() ? setRow(t("Lock now"), t("Closes your chats until the PIN is entered again."), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { store.flushNow(); window.setTimeout(() => void window.lmx.lockNow(), 450); } }, icon('lock', 14), t("Lock"))) : null,
         ),
         h('div', { class: 'card set-card danger-card' },
-          setRow('Panic: erase everything', `Deletes every downloaded model, all chats and bots, the agent browser profile, settings and caches from this ${PC}, then restarts LocalMaxxer like new. Files made by AI models in your folders stay.`, h('button', { class: 'btn btn-sm btn-danger', type: 'button', disabled: answering(), onclick: () => void confirmPanic() }, icon('alert', 14), 'Erase everything')),
+          setRow(t("Panic: erase everything"), `Deletes every downloaded model, all chats and bots, the agent browser profile, settings and caches from this ${PC}, then restarts LocalMaxxer like new. Files made by AI models in your folders stay.`, h('button', { class: 'btn btn-sm btn-danger', type: 'button', disabled: answering(), onclick: () => void confirmPanic() }, icon('alert', 14), t("Erase everything"))),
         ),
       ),
-      sec('look', 'palette', 'Appearance',
+      sec('look', 'palette', t("Appearance"),
         h('div', { class: 'card set-card' },
-          setRow('Theme', null, select([{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }], themePref() === 'light' ? 'light' : 'dark', (v) => setThemePref(v as ThemePref), { cls: 'sel-plain' })),
+          setRow(t("Theme"), null, select([{ value: 'dark', label: t("Dark") }, { value: 'light', label: t("Light") }], themePref() === 'light' ? 'light' : 'dark', (v) => setThemePref(v as ThemePref), { cls: 'sel-plain' })),
         ),
       ),
-      sec('chats', 'chats', 'Chats',
+      sec('chats', 'chats', t("Chats"),
         h('div', { class: 'card set-card' },
-          setRow(chats.length ? `${chats.length} chat${chats.length === 1 ? '' : 's'} saved on this ${PC}` : 'No saved chats', 'Chats never leave this computer.', clearBtn),
+          setRow(chats.length ? `${chats.length} chat${chats.length === 1 ? '' : 's'} saved on this ${PC}` : t("No saved chats"), t("Chats never leave this computer."), clearBtn),
         ),
       ),
-      sec('storage', 'folder', 'Storage',
+      sec('storage', 'folder', t("Storage"),
         h('div', { class: 'card set-card' },
-          setRow('Model files folder', modelsFolder(), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: async () => { const err = await chooseFolder(); if (err) toast(err); renderModels(); } }, 'Change')),
+          setRow(t("Model files folder"), modelsFolder(), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: async () => { const err = await chooseFolder(); if (err) toast(err); renderModels(); } }, t("Change"))),
         ),
       ),
       sec('pc', 'cpu', `This ${PC}`,
         h('div', { class: 'card set-card' },
           h('div', { class: 'pc-strip flat' },
-            pcItem('gpu', g ? g.name : 'No GPU', g ? PC === 'Mac' ? 'Shared memory' : `${fmt(g.vram_gb, 1)} GB` : 'CPU only'),
+            pcItem('gpu', g ? g.name : t("No GPU"), g ? PC === 'Mac' ? t("Shared memory") : `${fmt(g.vram_gb, 1)} GB` : t("CPU only")),
             pcItem('ram', `${fmt(ctx.hw.ram.installed_gb ?? ctx.hw.ram.total_gb)} GB RAM`, `${fmt(b.ram_bw_gbs)} GB/s`),
             pcItem('cpu', ctx.hw.cpu.brand.replace(/\(R\)|\(TM\)|CPU|@.*$/g, '').replace(/\s+/g, ' ').trim(), `${ctx.hw.cpu.physical_cores} cores`),
           ),
-          setRow('Scan again', 'Re-check the hardware after an upgrade or driver update.', h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => onRescan() }, icon('refresh', 14), 'Re-scan')),
+          setRow(t("Scan again"), t("Re-check the hardware after an upgrade or driver update."), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => onRescan() }, icon('refresh', 14), t("Re-scan"))),
         ),
       ),
     );
@@ -2581,12 +2594,12 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         unloadModel();
         void (async () => {
           for (const v of list) await window.lmx.download('remove', v.model, v.variant);
-          toast('All models are deleted. Your other files were not touched.');
+          toast(t("All models are deleted. Your other files were not touched."));
           renderModels();
         })();
         renderModels();
       },
-    }, icon('trash', 14), wipeArmed ? `Click again to delete ${count} ${count === 1 ? 'model' : 'models'}` : 'Delete All Models', wipeArmed ? null : h('span', { class: 'wipe-size' }, `${fmt(total / 1e9, total < 1e10 ? 1 : 0)} GB`)));
+    }, icon('trash', 14), wipeArmed ? `Click again to delete ${count} ${count === 1 ? 'model' : 'models'}` : t("Delete All Models"), wipeArmed ? null : h('span', { class: 'wipe-size' }, `${fmt(total / 1e9, total < 1e10 ? 1 : 0)} GB`)));
   }
 
   function openSettingsAt(id: string) {
@@ -2612,13 +2625,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const bar = h('div', { class: 'mini-bar' }, h('div', { class: 'mini-fill', style: { width: `${pct.toFixed(1)}%` } }));
     return h('div', { class: 'row-acts' },
       ...(done
-        ? [sel ? h('span', { class: 'badge accent' }, 'In Video tab') : h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { setClipVariant(v); renderModels(); clipView.render(); } }, 'Use in Video'),
-           h('button', { class: `switch ${clipMode && sel ? 'on' : ''}`, role: 'switch', 'aria-checked': String(clipMode && sel), type: 'button', disabled: loading || answering() || !!imageRun || !!clipRun, title: clipMode && sel ? 'Turn off and free the memory' : 'Turn on now', onclick: () => { if (clipMode && sel) send({ type: 'unload' }); else { setClipVariant(v); send({ type: 'video_load', variant: v }); loadedId = null; } } }, h('span', { class: 'knob' })),
-           ib('trash', 'Delete this video model', () => void window.lmx.download('remove', clipHome(v), v).then(() => renderModels()))]
+        ? [sel ? h('span', { class: 'badge accent' }, t("In Video tab")) : h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { setClipVariant(v); renderModels(); clipView.render(); } }, t("Use in Video")),
+           h('button', { class: `switch ${clipMode && sel ? 'on' : ''}`, role: 'switch', 'aria-checked': String(clipMode && sel), type: 'button', disabled: loading || answering() || !!imageRun || !!clipRun, title: clipMode && sel ? t("Turn off and free the memory") : t("Turn on now"), onclick: () => { if (clipMode && sel) send({ type: 'unload' }); else { setClipVariant(v); send({ type: 'video_load', variant: v }); loadedId = null; } } }, h('span', { class: 'knob' })),
+           ib('trash', t("Delete this video model"), () => void window.lmx.download('remove', clipHome(v), v).then(() => renderModels()))]
         : parts.some(running)
           ? [bar, h('span', { class: 'v-pct' }, `${fmt(pct)}%`), ib('pause', 'Pause', () => parts.forEach((p) => void window.lmx.download('pause', p.model, p.variant)))]
           : parts.some((p) => p.status === 'paused' || p.status === 'error')
-            ? [bar, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => startClipDownload(v) }, 'Resume'), ib('trash', 'Delete this download', () => dropParts(clipHome(v), v))]
+            ? [bar, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => startClipDownload(v) }, t("Resume")), ib('trash', t("Delete this download"), () => dropParts(clipHome(v), v))]
             : [h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => startClipDownload(v) }, icon('download', 14), 'Download')]));
   }
 
@@ -2634,13 +2647,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const bar = h('div', { class: 'mini-bar' }, h('div', { class: 'mini-fill', style: { width: `${pct.toFixed(1)}%` } }));
     return h('div', { class: 'row-acts' },
       ...(done
-          ? [sel ? h('span', { class: 'badge accent' }, 'In Image tab') : h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { setImageVariant(v); renderModels(); imageView.render(); } }, 'Use in Image'),
-             h('button', { class: `switch ${imageMode && sel ? 'on' : ''}`, role: 'switch', 'aria-checked': String(imageMode && sel), type: 'button', disabled: loading || answering() || !!imageRun || !!clipRun, title: imageMode && sel ? 'Turn off and free the memory' : 'Turn on now', onclick: () => { if (imageMode && sel) send({ type: 'unload' }); else { setImageVariant(v); send({ type: 'image_load', model: imageHome(v), variant: v }); loadedId = null; } } }, h('span', { class: 'knob' })),
-             ib('trash', 'Delete this image model', () => void window.lmx.download('remove', imageHome(v), v).then(() => renderModels()))]
+          ? [sel ? h('span', { class: 'badge accent' }, t("In Image tab")) : h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { setImageVariant(v); renderModels(); imageView.render(); } }, t("Use in Image")),
+             h('button', { class: `switch ${imageMode && sel ? 'on' : ''}`, role: 'switch', 'aria-checked': String(imageMode && sel), type: 'button', disabled: loading || answering() || !!imageRun || !!clipRun, title: imageMode && sel ? t("Turn off and free the memory") : t("Turn on now"), onclick: () => { if (imageMode && sel) send({ type: 'unload' }); else { setImageVariant(v); send({ type: 'image_load', model: imageHome(v), variant: v }); loadedId = null; } } }, h('span', { class: 'knob' })),
+             ib('trash', t("Delete this image model"), () => void window.lmx.download('remove', imageHome(v), v).then(() => renderModels()))]
           : busy
             ? [bar, h('span', { class: 'v-pct' }, `${fmt(pct)}%`), ib('pause', 'Pause', () => parts.forEach((p) => void window.lmx.download('pause', p.model, p.variant)))]
             : parts.some((p) => p.status === 'paused' || p.status === 'error')
-              ? [bar, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => startImageDownload(v) }, 'Resume'), ib('trash', 'Delete this download', () => dropParts(imageHome(v), v))]
+              ? [bar, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => startImageDownload(v) }, t("Resume")), ib('trash', t("Delete this download"), () => dropParts(imageHome(v), v))]
               : [h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => startImageDownload(v) }, icon('download', 14), 'Download')]),
     );
   }
@@ -2652,7 +2665,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const render = () => {
       const s = variantsOf(m.id).find((x) => x.variant === vid);
       if (!s) {
-        el.replaceChildren(h('span', { class: 'set-muted' }, 'Not available'));
+        el.replaceChildren(h('span', { class: 'set-muted' }, t("Not available")));
         return;
       }
       const act = (a: 'start' | 'pause' | 'remove') => void window.lmx.download(a, s.model, s.variant).then(() => { if (a === 'remove' && view === 'models') renderModels(); });
@@ -2664,19 +2677,19 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         return;
       }
       if (running(s)) {
-        el.replaceChildren(bar(), h('span', { class: 'v-pct' }, s.status === 'downloading' ? `${fmt(pct)}%` : s.status === 'preparing' ? 'Getting ready…' : 'Checking…'), ib('pause', 'Pause', () => act('pause')));
+        el.replaceChildren(bar(), h('span', { class: 'v-pct' }, s.status === 'downloading' ? `${fmt(pct)}%` : s.status === 'preparing' ? t("Getting ready…") : t("Checking…")), ib('pause', 'Pause', () => act('pause')));
         return;
       }
       if (s.own && s.status === 'error') {
         el.replaceChildren(
-          h('span', { class: 'v-room', title: s.error ?? '' }, 'File not found'),
-          h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => void pickModel(undefined, m.id).then((r) => { if (r && 'error' in r) toast(r.error); }) }, icon('folder', 14), 'Find it'),
-          ib('trash', 'Remove from the list', () => act('remove')));
+          h('span', { class: 'v-room', title: s.error ?? '' }, t("File not found")),
+          h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => void pickModel(undefined, m.id).then((r) => { if (r && 'error' in r) toast(r.error); }) }, icon('folder', 14), t("Find it")),
+          ib('trash', t("Remove from the list"), () => act('remove')));
         return;
       }
       if (s.status === 'paused' || s.status === 'error') {
-        const what = s.status === 'error' && s.room ? h('span', { class: 'v-room', title: s.error ?? '' }, `Needs ${fmt(Math.ceil(s.room.need / 1e9))} GB free, you have ${fmt(Math.floor(s.room.free / 1e9))} GB`) : s.status === 'error' && !s.done ? h('span', { class: 'v-room', title: s.error ?? '' }, 'Download stopped') : bar();
-        el.replaceChildren(what, h('button', { class: 'btn btn-sm btn-primary', type: 'button', title: s.error ?? '', onclick: () => act('start') }, s.status === 'error' ? 'Retry' : 'Resume'), ib('trash', 'Delete this download', () => act('remove')));
+        const what = s.status === 'error' && s.room ? h('span', { class: 'v-room', title: s.error ?? '' }, `Needs ${fmt(Math.ceil(s.room.need / 1e9))} GB free, you have ${fmt(Math.floor(s.room.free / 1e9))} GB`) : s.status === 'error' && !s.done ? h('span', { class: 'v-room', title: s.error ?? '' }, t("Download stopped")) : bar();
+        el.replaceChildren(what, h('button', { class: 'btn btn-sm btn-primary', type: 'button', title: s.error ?? '', onclick: () => act('start') }, s.status === 'error' ? t("Retry") : t("Resume")), ib('trash', t("Delete this download"), () => act('remove')));
         return;
       }
       const sel = model()?.id === m.id && variantOf(m.id) === vid;
@@ -2686,10 +2699,10 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         selectModel(m.id);
       };
       el.replaceChildren(
-        sel ? h('span', { class: 'badge accent' }, 'In chat') : h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { pickThis(); renderModels(); } }, 'Use in chat'),
-                h('button', { class: `switch ${on ? 'on' : ''}`, role: 'switch', 'aria-checked': String(on), type: 'button', disabled: loading || answering(), title: on ? 'Turn off and free the memory' : 'Turn on now', onclick: () => { if (on) unloadModel(m.id); else { pickThis(); loadModel(m.id); } } }, h('span', { class: 'knob' })),
+        sel ? h('span', { class: 'badge accent' }, t("In chat")) : h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { pickThis(); renderModels(); } }, t("Use in chat")),
+                h('button', { class: `switch ${on ? 'on' : ''}`, role: 'switch', 'aria-checked': String(on), type: 'button', disabled: loading || answering(), title: on ? t("Turn off and free the memory") : t("Turn on now"), onclick: () => { if (on) unloadModel(m.id); else { pickThis(); loadModel(m.id); } } }, h('span', { class: 'knob' })),
         ib('folder', `Show in folder · ${s.dir}`, () => void window.lmx.reveal(s.model, s.variant)),
-        ib('trash', s.own ? (armed ? 'Click again to remove it' : 'Remove from the list. Your file stays.') : armed ? 'Click again to delete these files' : 'Delete files', () => {
+        ib('trash', s.own ? (armed ? t("Click again to remove it") : t("Remove from the list. Your file stays.")) : armed ? t("Click again to delete these files") : t("Delete files"), () => {
           if (!armed) {
             armed = true;
             window.clearTimeout(timer);
@@ -2793,15 +2806,15 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         h('div', { class: 'pcp-row' },
           h('span', { class: `pcp-dot ${ok ? 'ok' : ''}` }),
           h('div', { class: 'pcp-text' }, h('b', null, title), h('small', null, sub)),
-          ok ? h('span', { class: 'pcp-ok' }, 'Allowed') : h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => { await window.lmx.pcPermissionAsk(kind); void recheck(); } }, label),
+          ok ? h('span', { class: 'pcp-ok' }, t("Allowed")) : h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => { await window.lmx.pcPermissionAsk(kind); void recheck(); } }, label),
         );
       const body = h('div', { class: 'pcp-rows' });
-      const status = h('p', { class: 'pcp-note' }, 'After you switch LocalMaxxer on in System Settings, come back and press Check again. Already on? Switch it off and on again.');
+      const status = h('p', { class: 'pcp-note' }, t("After you switch LocalMaxxer on in System Settings, come back and press Check again. Already on? Switch it off and on again."));
       const render = (st: { accessibility: boolean; microphone: string }) => {
         body.replaceChildren(
-          row('Accessibility', 'Required. Lets Qwen 4 read app windows, click and type.', st.accessibility, 'Open Settings', 'accessibility'),
-          ...(voice ? [row('Microphone', 'Required for voice. Your voice is turned into text on this Mac.', st.microphone === 'granted', 'Allow', 'microphone')] : []),
-          row('Input Monitoring', 'Optional. Lets the Esc key stop PC Maxxer. The Stop button always works.', false, 'Open Settings', 'input'),
+          row(t("Accessibility"), t("Required. Lets Qwen 4 read app windows, click and type."), st.accessibility, t("Open Settings"), 'accessibility'),
+          ...(voice ? [row(t("Microphone"), t("Required for voice. Your voice is turned into text on this Mac."), st.microphone === 'granted', t("Allow"), 'microphone')] : []),
+          row(t("Input Monitoring"), t("Optional. Lets the Esc key stop PC Maxxer. The Stop button always works."), false, t("Open Settings"), 'input'),
         );
       };
       const recheck = async () => {
@@ -2812,12 +2825,12 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       };
       render(s);
       const back = h('div', { class: 'modal-back' }, h('div', { class: 'modal pcp' },
-        h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Close', onclick: () => finish(false) }, icon('close', 15)),
-        h('div', { class: 'pcp-head' }, pcMark(22), h('h3', null, 'Let PC Maxxer use your Mac')),
-        h('p', { class: 'pcp-sub' }, 'macOS asks you to allow this once. Everything stays on your Mac.'),
+        h('button', { class: 'modal-x', type: 'button', 'aria-label': t("Close"), onclick: () => finish(false) }, icon('close', 15)),
+        h('div', { class: 'pcp-head' }, pcMark(22), h('h3', null, t("Let PC Maxxer use your Mac"))),
+        h('p', { class: 'pcp-sub' }, t("macOS asks you to allow this once. Everything stays on your Mac.")),
         body,
         status,
-        h('div', { class: 'pcp-btns' }, h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => finish(false) }, 'Cancel'), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => void recheck() }, 'Check again')),
+        h('div', { class: 'pcp-btns' }, h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => finish(false) }, t("Cancel")), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => void recheck() }, t("Check again"))),
       ));
       document.body.append(back);
     });
@@ -2827,16 +2840,16 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (!(await pcAllowed(true))) return;
     const q = pcModel();
     if (!q || !hasQwen4()) {
-      toast('PC Maxxer (Voice) needs Qwen 4. Download it in Settings → Models first.');
+      toast(t("PC Maxxer (Voice) needs Qwen 4. Download it in Settings → Models first."));
       return;
     }
     if (!qwenPicked()) {
-      toast('PC Maxxer works with Qwen 4 only. Pick Qwen 4 first.');
+      toast(t("PC Maxxer works with Qwen 4 only. Pick Qwen 4 first."));
       return;
     }
     const v = voiceVariant();
     if (v === 'off') {
-      toast('Pick a voice model in Settings → Voice so you can talk to PC Maxxer.');
+      toast(t("Pick a voice model in Settings → Voice so you can talk to PC Maxxer."));
       openSettingsAt('voice');
       return;
     }
@@ -2851,7 +2864,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       return;
     }
     if (answering() || imageRun) {
-      toast('Wait for the current answer to finish first.');
+      toast(t("Wait for the current answer to finish first."));
       return;
     }
     const quickest = variantsOf('whisper').find((x) => x.variant === 'small')?.status === 'done' ? 'small' : v;
@@ -2861,7 +2874,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       mic: store.load<string>('micId', 'default'),
       gen: { model: q.id, variant: variantOf(q.id) ?? undefined, context: Math.max(contextLen(), Math.min(PC_MIN_CTX, ctxMax())), turbo: turboOf(q.id), think_limit: THINK[thinkLimit()] },
     });
-    if (!ok) toast('PC Maxxer (Voice) could not start. Is the engine running?');
+    if (!ok) toast(t("PC Maxxer (Voice) could not start. Is the engine running?"));
   }
   window.addEventListener('lmx:pcvoice', () => void startVoicePc());
 
@@ -2870,11 +2883,11 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const q = pcModel();
       if (!(await pcAllowed(false))) return;
       if (!q || !hasQwen4()) {
-        toast('PC Maxxer needs Qwen 4. Download it in Settings → Models first.');
+        toast(t("PC Maxxer needs Qwen 4. Download it in Settings → Models first."));
         return;
       }
       if (!qwenPicked()) {
-        toast('PC Maxxer works with Qwen 4 only. Pick Qwen 4 first.');
+        toast(t("PC Maxxer works with Qwen 4 only. Pick Qwen 4 first."));
         return;
       }
     }
@@ -2884,7 +2897,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     } else {
       pcOn = v;
     }
-    toast(v ? 'PC Maxxer (Text) on: Qwen 4 uses your computer in this chat. Esc stops it.' : 'PC Maxxer (Text) off: back to a normal chat.');
+    toast(v ? t("PC Maxxer (Text) on: Qwen 4 uses your computer in this chat. Esc stops it.") : t("PC Maxxer (Text) off: back to a normal chat."));
     renderAll();
   }
   function newChat() {
@@ -2983,23 +2996,23 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (sendBtn.classList.contains('busy') === busy) return;
     sendBtn.replaceChildren(icon(busy ? 'stop' : 'send', 18));
     sendBtn.classList.toggle('busy', busy);
-    sendBtn.dataset.tip = busy ? 'Stop' : 'Send (Enter)';
+    sendBtn.dataset.tip = busy ? t("Stop") : t("Send (Enter)");
   }
 
   async function submit() {
     const text = input.value.trim();
     if (!text && !pending.length) return;
     if (attaching) {
-      toast('Still reading your files…');
+      toast(t("Still reading your files…"));
       return;
     }
     face();
     if (active || current?.jobId && busyBot(current.jobId)) {
-      toast('The AI is still answering. Wait for it, or press stop.');
+      toast(t("The AI is still answering. Wait for it, or press stop."));
       return;
     }
     if (imageRun) {
-      toast('An image is being made. Wait for it, or stop it in the Image tab.');
+      toast(t("An image is being made. Wait for it, or stop it in the Image tab."));
       return;
     }
     const m = model();
@@ -3011,11 +3024,11 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const q = pcModel();
       if (!(await pcAllowed(false))) return;
       if (!q || !isHere(q.id)) {
-        toast('PC Maxxer needs Qwen 4. Download it in Settings → Models first.');
+        toast(t("PC Maxxer needs Qwen 4. Download it in Settings → Models first."));
         return;
       }
       if (!qwenPicked()) {
-        toast('PC Maxxer works with Qwen 4 only. Pick Qwen 4 first.');
+        toast(t("PC Maxxer works with Qwen 4 only. Pick Qwen 4 first."));
         return;
       }
     }
@@ -3027,7 +3040,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const cid = newId('c');
       const ws = await window.lmx.videoWorkspace(cid);
       if (!ws) {
-        toast('Could not create a folder for this video.');
+        toast(t("Could not create a folder for this video."));
         return;
       }
       videoDraft = { id: cid, folder: ws };
@@ -3042,7 +3055,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       }
     }
     if (!isVideoChat() && !isPcChat() && chatTools() && m.tools !== false && !folderOf()) {
-      toast('Choose a folder for the AI to work in first.');
+      toast(t("Choose a folder for the AI to work in first."));
       if (!(await pickFolder())) return;
     }
     userAt = Date.now();
@@ -3142,7 +3155,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     }
     const m = modelFor(opts, chat);
     if (!m || !isHere(m.id)) {
-      if (botRun?.chat === chat) jobFinished(chat, { role: 'assistant', text: 'The model is not on this ' + PC + ' any more.' }, 'error');
+      if (botRun?.chat === chat) jobFinished(chat, { role: 'assistant', text: t("The model is not on this ") + PC + t(" any more.") }, 'error');
       return;
     }
     if (chat.skills?.length && !opts.skill && !chat.video && !chat.jobId && !(chat.pc ?? pcOn)) {
@@ -3435,7 +3448,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       for (const s of msg.steps ?? []) {
         if (s.t !== 'tool' || !s.call || s.status === 'prep') continue;
         const secs = s.ms !== undefined ? ` · ${(s.ms / 1000).toFixed(1)}s` : '';
-        const state = s.status === 'denied' ? 'declined' : s.status === 'error' ? 'failed' : s.status === 'done' ? 'done' : s.status === 'ask' ? 'waiting for you' : 'running…';
+        const state = s.status === 'denied' ? 'declined' : s.status === 'error' ? 'failed' : s.status === 'done' ? 'done' : s.status === 'ask' ? t("waiting for you") : 'running…';
         if (s.kind !== 'exec') {
           const isEdit = s.kind === 'edit';
           const body = s.status === 'ask' ? '' : s.detail ?? '';
@@ -3556,7 +3569,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       return mediaList();
     },
     openMedia: (m) => void (m.kind === 'image' ? showImage(m.path) : playPath(m.path)),
-    copyImage: (p) => void window.lmx.copyImage(p).then((ok) => toast(ok ? 'Image copied.' : 'Could not copy the image.')),
+    copyImage: (p) => void window.lmx.copyImage(p).then((ok) => toast(ok ? t("Image copied.") : t("Could not copy the image."))),
     clearFinished: () => {
       store.save('tasksCleared', Date.now());
       for (const [k, t] of tasks) if (t.state !== 'running') tasks.delete(k);
@@ -3599,12 +3612,12 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       const step = s.active?.msg.steps?.filter((t) => t.t === 'tool').pop();
       const asks = step?.status === 'question' || step?.status === 'ask';
       const fresh = !!s.active && s.active.promptTokens === undefined;
-      return { bot: s.botRun?.bot.id ?? null, cycle: s.cycleRun?.cycle.id ?? null, step: s.cycleRun?.step ?? -1, asks, doing: !s.botRun ? '' : asks ? 'Needs your answer' : s.active?.waits ? 'Waits for the other model' : fresh && loading ? 'Loading the model' : step && step.status !== 'done' ? stepTitle(step) : s.active?.msg.text ? 'Writing the report' : 'Thinking' };
+      return { bot: s.botRun?.bot.id ?? null, cycle: s.cycleRun?.cycle.id ?? null, step: s.cycleRun?.step ?? -1, asks, doing: !s.botRun ? '' : asks ? t("Needs your answer") : s.active?.waits ? t("Waits for the other model") : fresh && loading ? t("Loading the model") : step && step.status !== 'done' ? stepTitle(step) : s.active?.msg.text ? t("Writing the report") : t("Thinking") };
     }),
-    ...(imageRun?.jobId ? [{ bot: imageRun.jobId, cycle: null, step: -1, asks: false, doing: 'Making an image' }] : []),
+    ...(imageRun?.jobId ? [{ bot: imageRun.jobId, cycle: null, step: -1, asks: false, doing: t("Making an image") }] : []),
   ];
-  const DOING: Record<string, string> = { browser: 'Browsing', read: 'Reading', write: 'Writing a file', edit: 'Editing a file', find: 'Searching files', shell: 'Running a command', ask: 'Writing a question', video: 'Making a video', computer: 'Using your PC' };
-  const stepTitle = (s: Step): string => String(s.title ?? s.label ?? DOING[s.name ?? ''] ?? 'Working').slice(0, 48);
+  const DOING: Record<string, string> = { browser: t("Browsing"), read: t("Reading"), write: t("Writing a file"), edit: t("Editing a file"), find: t("Searching files"), shell: t("Running a command"), ask: t("Writing a question"), video: t("Making a video"), computer: t("Using your PC") };
+  const stepTitle = (s: Step): string => String(s.title ?? s.label ?? DOING[s.name ?? ''] ?? t("Working")).slice(0, 48);
 
   const botChat = (b: Bot): Chat => {
     const had = chats.find((c) => c.jobId === b.id);
@@ -3716,9 +3729,9 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         botAvatar(b.look, maxx.mood(b.id), 46),
         h('div', { class: 'bh-text' }, h('b', null, b.name), h('span', { class: 'bh-status' }, maxx.status(b))),
         h('span', { class: 'mb-gap' }),
-        h('button', { class: 'icon-btn', type: 'button', 'data-tip': 'Browser', 'aria-label': 'Browser', onclick: () => (panel.open && panel.tab === 'browser' ? panel.toggle() : panel.show('browser')) }, icon('globe', 16)),
-        h('button', { class: 'icon-btn', type: 'button', 'data-tip': 'Settings', 'aria-label': 'Settings', onclick: () => { maxx.open(b.id); showView('job'); } }, icon('gear', 16)),
-        ...(!running && ruler(b, cycles) ? [] : [h('button', { class: `mb-go ${running ? 'on' : ''}`, type: 'button', 'data-tip': running ? 'Stop' : 'Run', 'aria-label': running ? 'Stop' : 'Run', onclick: () => { if (running) stopWork(b.id); else if (!ready) { maxx.open(b.id); showView('job'); } else if (startBot(b)) openBot(b); } }, icon(running ? 'stop' : 'play', 15))]),
+        h('button', { class: 'icon-btn', type: 'button', 'data-tip': t("Browser"), 'aria-label': t("Browser"), onclick: () => (panel.open && panel.tab === 'browser' ? panel.toggle() : panel.show('browser')) }, icon('globe', 16)),
+        h('button', { class: 'icon-btn', type: 'button', 'data-tip': t("Settings"), 'aria-label': t("Settings"), onclick: () => { maxx.open(b.id); showView('job'); } }, icon('gear', 16)),
+        ...(!running && ruler(b, cycles) ? [] : [h('button', { class: `mb-go ${running ? 'on' : ''}`, type: 'button', 'data-tip': running ? t("Stop") : t("Run"), 'aria-label': running ? t("Stop") : t("Run"), onclick: () => { if (running) stopWork(b.id); else if (!ready) { maxx.open(b.id); showView('job'); } else if (startBot(b)) openBot(b); } }, icon(running ? 'stop' : 'play', 15))]),
       );
     } else {
       const s = botHead.querySelector('.bh-status');
@@ -3764,11 +3777,11 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       return false;
     }
     if (!canStart()) {
-      toast('The AI is busy right now. Run the bot when it is free.');
+      toast(t("The AI is busy right now. Run the bot when it is free."));
       return false;
     }
     if (!botModel(b)) {
-      toast('Download a model in Settings first.');
+      toast(t("Download a model in Settings first."));
       return false;
     }
     remember();
@@ -3778,7 +3791,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   function startCycle(c: Cycle): boolean {
     c.steps = c.steps.filter((s) => jobs.some((b) => b.id === s.bot));
     if (!c.steps.length) {
-      toast('Put at least one bot in this cycle.');
+      toast(t("Put at least one bot in this cycle."));
       return false;
     }
     if (crew.find((s) => s.cycleRun?.cycle.id === c.id)) {
@@ -3786,7 +3799,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       return false;
     }
     if (!canStart()) {
-      toast('The AI is busy right now. Run the cycle when it is free.');
+      toast(t("The AI is busy right now. Run the cycle when it is free."));
       return false;
     }
     remember();
@@ -3972,7 +3985,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     } else {
       if (run) endCycle(status);
       offload();
-      if (status !== 'stopped') tellUser(j, status === 'done' ? said || 'The job is done.' : `${run ? `The cycle "${run.cycle.name}" stopped here. ` : ''}${j.name} could not finish. ${said.replace(/^⚠\s*/, '').slice(0, 400)}`.trim());
+      if (status !== 'stopped') tellUser(j, status === 'done' ? said || t("The job is done.") : `${run ? t("The cycle \"{0}\" stopped here. ", run.cycle.name) : ''}${t("{0} could not finish.", j.name)} ${said.replace(/^⚠\s*/, '').slice(0, 400)}`.trim());
     }
     renderChatList();
     if (view === 'job') renderJobView();
@@ -4030,8 +4043,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     let text = '';
     if (b) {
       sig = `work|${b.id}|${cyc?.id ?? ''}|${many}`;
-      const does = w?.asks ? 'needs your answer' : 'is working';
-      text = many > 1 && !w?.asks ? `${many} bots are working` : cyc ? `${cyc.name}: ${b.name} ${does}` : `${b.name} ${does}`;
+      const does = w?.asks ? t("needs your answer") : t("is working");
+      text = many > 1 && !w?.asks ? t("{0} bots are working", many) : cyc ? `${cyc.name}: ${b.name} ${does}` : `${b.name} ${does}`;
     }
     const next = b ? undefined : [...cycles.filter((c) => c.steps.length), ...jobs.filter((j) => (j.prompt.trim() || j.skill) && !ruler(j, cycles))]
       .map((x) => ({ x, n: maxx.nextOf(x) }))
@@ -4058,7 +4071,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       openBot(who);
     };
     liveBtn.replaceChildren(icon(b ? 'stop' : 'close', 13));
-    liveBtn.title = b ? (many > 1 ? 'Stop all' : 'Stop') : 'Skip this time';
+    liveBtn.title = b ? (many > 1 ? t("Stop all") : t("Stop")) : t("Skip this time");
     liveBtn.setAttribute('aria-label', liveBtn.title);
     liveBtn.onclick = () => {
       if (b) for (const x of work()) stopWork(x.cycle ?? x.bot!);
@@ -4173,13 +4186,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const next = { ...f.opts, hops: (f.opts.hops ?? 0) + 1 };
     if (f.then === 'answer') run(chat, next);
     else if (f.then || cutOff) {
-      const wrap = f.then === 'wrap up';
+      const wrap = f.then === t("wrap up");
       const worked = !!chat.messages[f.upTo - 1]?.steps?.some((s) => s.t === 'tool' && s.name);
       chat.messages.push({ role: 'user', text: wrap ? WRAP_UP : worked ? GO_ON_TOOLS : GO_ON, auto: true });
       run(chat, { ...next, wrap });
     } else {
       renderAll();
-      toast('Chat compacted. You can keep going.');
+      toast(t("Chat compacted. You can keep going."));
     }
   }
 
@@ -4207,7 +4220,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     ctxRing.classList.toggle('full', frac >= 0.95);
     ctxRing.title = current?.messages.length
       ? `${fmt(used)} of ${fmt(total)} tokens of context used (${fmt(frac * 100)}%)`
-      : 'How much of the context this chat uses';
+      : t("How much of the context this chat uses");
     (ctxRing as HTMLButtonElement).disabled = false;
   }
   const ctxMenu = h('div', { class: 'ipop-menu ctx-pop hidden' });
@@ -4228,7 +4241,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const calls = charsOf(list) - said;
     const scale = Math.min(0.3, used / Math.max(1, said + calls));
     const [talk, work] = [said * scale, calls * scale];
-    return [['sys', 'System prompt and tools', Math.max(0, used - talk - work)], ['calls', 'Tool calls and results', work], ['chat', 'Messages', talk]];
+    return [['sys', t("System prompt and tools"), Math.max(0, used - talk - work)], ['calls', t("Tool calls and results"), work], ['chat', t("Messages"), talk]];
   }
   function renderCtxPop() {
     const total = contextLen();
@@ -4248,7 +4261,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const p = used ? last?.parts : undefined;
     const known = p ? p.system + p.tools + p.calls + p.chat : 0;
     const every: [string, string, number][] = p
-      ? [['sys', 'System prompt', p.system], ['tools', 'Tool definitions', p.tools], ['calls', 'Tool calls and results', p.calls], ['chat', 'Messages', p.chat + Math.max(0, used - known)]]
+      ? [['sys', t("System prompt"), p.system], ['tools', t("Tool definitions"), p.tools], ['calls', t("Tool calls and results"), p.calls], ['chat', t("Messages"), p.chat + Math.max(0, used - known)]]
       : used && current ? guessParts(current, used) : [];
     const rows = every.filter((x) => x[2] >= 1);
     const short1 = (n: number) => (n >= 1000 ? `${fmt(n / 1000, n >= 100000 ? 0 : 1)}K` : fmt(Math.round(n)));
@@ -4267,8 +4280,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         ),
       ),
       ...(split ? [split] : []),
-      h('div', { class: 'ctx-pop-note' }, current?.summary ? 'This chat was compacted before. The summary carries over.' : 'When a chat gets long, compacting turns older messages into a short summary so you can keep going.'),
-      h('button', { class: 'btn btn-sm btn-ghost ctx-pop-btn', type: 'button', disabled: !can, onclick: () => { closeCtx(); if (current) compact(current); } }, icon('compress', 14), 'Compact chat'),
+      h('div', { class: 'ctx-pop-note' }, current?.summary ? t("This chat was compacted before. The summary carries over.") : t("When a chat gets long, compacting turns older messages into a short summary so you can keep going.")),
+      h('button', { class: 'btn btn-sm btn-ghost ctx-pop-btn', type: 'button', disabled: !can, onclick: () => { closeCtx(); if (current) compact(current); } }, icon('compress', 14), t("Compact chat")),
     );
   }
   ctxRing.addEventListener('click', () => {
@@ -4297,13 +4310,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     }
     compactBar.classList.remove('hidden');
     if (compacting) {
-      compactBar.replaceChildren(h('span', { class: 'spinner-sm' }), h('span', null, `Compacting this chat… ${active!.tokens ? `${fmt(active!.tokens)} tokens` : active!.fold?.read ? `reading ${active!.fold.read}%` : ''}`));
+      compactBar.replaceChildren(h('span', { class: 'spinner-sm' }), h('span', null, active!.tokens ? t("Compacting this chat… {0} tokens", fmt(active!.tokens)) : active!.fold?.read ? t("Compacting this chat… reading {0}%", active!.fold.read) : t("Compacting this chat…")));
       return;
     }
     compactBar.replaceChildren(
       icon(cut ? 'alert' : 'info', 15),
-      h('span', { class: 'compact-text' }, cut ? 'The context is full, so the last reply was cut off. Compact the chat to keep going.' : `This chat uses ${fmt((100 * used) / contextLen())}% of its context. Compact it to keep going smoothly.`),
-      h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => c && compact(c) }, icon('compress', 14), cut ? 'Compact and continue' : 'Compact chat'),
+      h('span', { class: 'compact-text' }, cut ? t("The context is full, so the last reply was cut off. Compact the chat to keep going.") : `This chat uses ${fmt((100 * used) / contextLen())}% of its context. Compact it to keep going smoothly.`),
+      h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => c && compact(c) }, icon('compress', 14), cut ? t("Compact and continue") : t("Compact chat")),
     );
   }
 
@@ -4371,7 +4384,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
 
   const thinkShown = new WeakMap<HTMLElement, string>();
   const WAIT_MS = 2000;
-  store.onSaveFailed(() => toast('Your chats could not be saved. Check the free space on this drive.'));
+  store.onSaveFailed(() => toast(t("Your chats could not be saved. Check the free space on this drive.")));
   const FIX_MS = 1600;
   let fixUntil = 0;
   const waitFill = h('span', { class: 'wait-fill' });
@@ -4400,7 +4413,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const m = modelFor(a.opts ?? {}, a.chat);
     const n = (x: number) => (x >= 1000 ? `${fmt(x / 1000, 1)}K` : fmt(x));
     const others = a.waits ? work().filter((w) => w.bot).map((w) => jobs.find((b) => b.id === w.bot)?.name).filter(Boolean) : [];
-    const what = a.waits ? (others.length ? `Runs when ${others.join(' and ')} ${others.length > 1 ? 'are' : 'is'} done` : 'Runs when the other model is done') : loading ? `Loading ${m ? short(m) : 'the model'}` : fixing || (pause.again && isDeep(m?.id)) ? 'Fixing itself' : pause.again ? 'Rewriting the last part' : reading ? `Reading ${n(done)} of ${n(size)} tokens` : pause.total ? 'Starting the answer' : 'Preparing';
+    const what = a.waits ? (others.length ? `Runs when ${others.join(t(" and "))} ${others.length > 1 ? 'are' : 'is'} done` : t("Runs when the other model is done")) : loading ? `Loading ${m ? short(m) : t("the model")}` : fixing || (pause.again && isDeep(m?.id)) ? t("Fixing itself") : pause.again ? t("Rewriting the last part") : reading ? `Reading ${n(done)} of ${n(size)} tokens` : pause.total ? t("Starting the answer") : t("Preparing");
     waitBox.classList.toggle('sweep', !reading);
     waitFill.style.width = reading ? `${Math.max(2, (100 * done) / size).toFixed(1)}%` : '';
     waitText.textContent = took < WAIT_MS ? what : `${what} · ${Math.round(took / 1000)} s`;
@@ -4475,8 +4488,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
           saveJobs();
           if (view === 'job') renderJobView();
         }
-        if (m.type === 'error') imageView.setError(String(m.message ?? 'The image could not be made.'));
-        else if (m.cancelled) toast('Stopped.');
+        if (m.type === 'error') imageView.setError(String(m.message ?? t("The image could not be made.")));
+        else if (m.cancelled) toast(t("Stopped."));
         else if (m.path) {
           const item: ImageItem = { id: run.id, path: m.path, name: fileOf(m.path), prompt: run.prompt, width: m.width, height: m.height, seed: m.seed, thumb: m.thumb, bytes: m.bytes, ms: m.ms, created: Date.now(), thread: run.thread, ask: run.ask, edit: run.edit || undefined };
           images = [item, ...images].slice(0, 1000);
@@ -4484,7 +4497,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
           if (!imageThread) imageThread = run.thread;
           if (document.hidden || view !== 'image') {
             try {
-              const n = new Notification('Your image is ready', { body: run.ask.slice(0, 120) });
+              const n = new Notification(t("Your image is ready"), { body: run.ask.slice(0, 120) });
               n.onclick = () => {
                 window.focus();
                 setSideMode('image');
@@ -4510,8 +4523,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         const run = clipRun;
         clipRun = null;
         void window.lmx.keepAwake(false);
-        if (m.type === 'error') clipView.setError(String(m.message ?? 'The video could not be made.'));
-        else if (m.cancelled) toast('Stopped.');
+        if (m.type === 'error') clipView.setError(String(m.message ?? t("The video could not be made.")));
+        else if (m.cancelled) toast(t("Stopped."));
         else if (m.path) {
           const item: ClipItem = { id: run.id, path: m.path, name: fileOf(m.path), prompt: run.prompt, width: m.width, height: m.height, seconds: run.seconds, fps: m.fps, duration: m.duration, seed: m.seed, thumb: m.thumb ?? undefined, bytes: m.bytes, ms: m.ms, audio: !!m.audio, codec: m.codec, created: Date.now() };
           clips = [item, ...clips].slice(0, 500);
@@ -4519,7 +4532,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
           if (view === 'clip' && !clipCurrent) clipCurrent = item;
           if (document.hidden || view !== 'clip') {
             try {
-              const n = new Notification('Your video is ready', { body: run.prompt.slice(0, 120) });
+              const n = new Notification(t("Your video is ready"), { body: run.prompt.slice(0, 120) });
               n.onclick = () => {
                 window.focus();
                 setSideMode('video');
@@ -4568,7 +4581,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         primedFor = '';
         lastBusy = Date.now();
         if (gpuOff) toast(`The graphics card is not used, so answers are slow: ${gpuOff}`);
-        if (!loadedId && was && !quietOff) toast(m.reason === 'idle' ? 'Model turned off after being idle — memory released.' : 'Model off — memory released.');
+        if (!loadedId && was && !quietOff) toast(m.reason === 'idle' ? t("Model turned off after being idle — memory released.") : t("Model off — memory released."));
       }
       renderNav();
       renderControls();
@@ -4594,13 +4607,13 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     }
     if (m.type === 'engine_status') {
       banner.classList.toggle('hidden', !!m.running);
-      banner.textContent = m.running ? '' : m.error ?? 'The engine is not running.';
+      banner.textContent = m.running ? '' : m.error ?? t("The engine is not running.");
       if (!m.running && m.error) {
         loadedId = null;
         loadedAll = [];
         closing = null;
         waiting = [];
-        for (const x of crew.all()) if (x.s.active) handleMsg({ type: 'error', id: x.s.active.id, message: `The engine stopped unexpectedly. It restarts by itself; ${x.s.botRun ? 'start the bot' : 'send your message'} again.` });
+        for (const x of crew.all()) if (x.s.active) handleMsg({ type: 'error', id: x.s.active.id, message: `The engine stopped unexpectedly. It restarts by itself; ${x.s.botRun ? t("start the bot") : t("send your message")} again.` });
       }
       return;
     }
@@ -4616,14 +4629,14 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       return;
     }
     if (m.type === 'task') {
-      const t = tasks.get(m.task);
-      if (t) {
-        t.state = m.state;
+      const tsk = tasks.get(m.task);
+      if (tsk) {
+        tsk.state = m.state;
         if (m.state !== 'running') {
-          t.ended = Date.now();
-          t.exit = m.exit_code;
+          tsk.ended = Date.now();
+          tsk.exit = m.exit_code;
         }
-      } else tasks.set(m.task, { id: m.task, title: String(m.command ?? 'Command'), kind: 'shell', started: Date.now(), state: m.state, exit: m.exit_code });
+      } else tasks.set(m.task, { id: m.task, title: String(m.command ?? t("Command")), kind: 'shell', started: Date.now(), state: m.state, exit: m.exit_code });
       renderTasks();
       return;
     }

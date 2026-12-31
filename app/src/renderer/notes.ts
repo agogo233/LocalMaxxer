@@ -1,4 +1,5 @@
 import { h, icon } from './dom.js';
+import { t } from './i18n.js';
 
 export type NoteKind = 'info' | 'ok' | 'warn' | 'error';
 
@@ -33,7 +34,7 @@ export function notify(text: string, opts: { kind?: NoteKind; ms?: number; actio
     h('span', { class: 'note-ic' }, icon(kind === 'ok' ? 'check' : kind === 'error' || kind === 'warn' ? 'alert' : 'info', 15)),
     h('span', { class: 'note-text' }, text),
     ...(opts.action ? [h('button', { class: 'note-act', type: 'button', onclick: () => { close(); opts.action!.onClick(); } }, opts.action.label)] : []),
-    h('button', { class: 'note-x', type: 'button', 'aria-label': 'Close', onclick: close }, icon('close', 13)),
+    h('button', { class: 'note-x', type: 'button', 'aria-label': t("Close"), onclick: close }, icon('close', 13)),
   );
   el.addEventListener('mouseenter', () => window.clearTimeout(timer));
   el.addEventListener('mouseleave', arm);

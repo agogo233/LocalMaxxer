@@ -18,7 +18,7 @@
   --warn: #e3b05a;
   --bad: #e5675f;
   --radius: 12px;
-  --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: "Segoe UI", system-ui, -apple-system, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
   --mono: "Cascadia Mono", Consolas, monospace;
   --code-bg: #10100f;
   color-scheme: dark;

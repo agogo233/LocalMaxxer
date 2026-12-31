@@ -1,12 +1,13 @@
+import { t } from './i18n.js';
 export type Tokens = [string, string | null][];
 
 type Put = (text: string, cls: string | null) => void;
 
-const POSIX_KW = new Set('if then else elif fi for while until do done case esac in select function time coproc'.split(' '));
-const POSIX_LEAD = new Set('if then else elif while until do time'.split(' '));
+const POSIX_KW = new Set("if then else elif fi for while until do done case esac in select function time coproc".split(' '));
+const POSIX_LEAD = new Set("if then else elif while until do time".split(' '));
 const POSIX_WRAP = new Set('sudo doas env nohup nice exec command builtin xargs watch caffeinate stdbuf'.split(' '));
-const PS_KW = new Set('begin break catch class continue data do else elseif end enum exit filter finally for foreach function if in param process return switch throw trap try until using while'.split(' '));
-const PS_LEAD = new Set('do else try finally begin process end return throw'.split(' '));
+const PS_KW = new Set("begin break catch class continue data do else elseif end enum exit filter finally for foreach function if in param process return switch throw trap try until using while".split(' '));
+const PS_LEAD = new Set("do else try finally begin process end return throw".split(' '));
 const PS_OPS = /^-(?:[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|replace|split)|join|and|or|not|xor|is|isnot|as|band|bor|bxor|bnot|shl|shr|f)$/i;
 const PATHY = /^(?:~(?:[\\/]|$)|\.{1,2}(?:[\\/]|$)|[A-Za-z]:[\\/]|\\\\|\/[\w.~@+-]|[\w.@+*-]+[\\/][\w.@+*\\/-]|[a-z][a-z0-9+.-]*:\/\/)/i;
 const NUM = /^\d[\d_]*(?:\.\d+)?(?:[kmgtp]i?b?|ms|s|m|h|d|%)?$/i;

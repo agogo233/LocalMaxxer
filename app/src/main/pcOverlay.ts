@@ -1,6 +1,7 @@
 import { BrowserWindow, WebContents, ipcMain, screen } from 'electron';
 import * as crypto from 'node:crypto';
 import * as path from 'node:path';
+import { t } from './i18n';
 
 type Send = (msg: Record<string, unknown>) => boolean | void;
 type Request = (msg: Record<string, unknown>, types: string[], ms: number) => Promise<Record<string, unknown>>;
@@ -34,7 +35,7 @@ const MEMORY_CHARS = 2400;
 const PRIME_WAIT = 60_000;
 const NOISE = /^(?:\[.*\]|\(.*\)|[\s.!?…]*|(?:thank you|thanks for watching|you|bye|uh+|um+|hm+|mm+)[\s.!?]*)$/i;
 
-const VOICE_NOTE = 'PC Maxxer (Voice): the user speaks to you and sees your reply as a small caption on their screen. Do the task on the computer. When done, reply with at most 8 plain words, like: Done, Paint has a red circle. No markdown, lists or emoji. Any question to the user must be under 10 words.';
+const VOICE_NOTE = "PC Maxxer (Voice): the user speaks to you and sees your reply as a small caption on their screen. Do the task on the computer. When done, reply with at most 8 plain words, like: Done, Paint has a red circle. No markdown, lists or emoji. Any question to the user must be under 10 words."
 
 const webPrefs = (preload: boolean) => ({
   ...(preload ? { preload: path.join(__dirname, 'pcOverlayPreload.js') } : {}),
@@ -106,7 +107,7 @@ export class PcOverlay {
   private part: { n: number; text: Promise<string> } | null = null;
 
   constructor(private origin: string, private send: Send, private request: Request, private notify: (m: Record<string, unknown>) => void) {
-    ipcMain.on('pcx:stop', (e) => {
+    ipcMain.on(t("pcx:stop"), (e) => {
       if (this.fromUs(e.sender) && this.id) this.send({ type: 'cancel', id: this.id });
     });
     ipcMain.on('pcx:speech', (e) => {
@@ -118,7 +119,7 @@ export class PcOverlay {
     ipcMain.on('pcx:commit', (e, n: unknown) => {
       if (this.fromUs(e.sender) && typeof n === 'number') void this.heard(n);
     });
-    ipcMain.on('pcx:new', (e) => {
+    ipcMain.on(t("pcx:new"), (e) => {
       if (this.fromUs(e.sender)) this.newInstruction();
     });
     ipcMain.on('pcx:end', (e) => {
@@ -191,7 +192,7 @@ export class PcOverlay {
       type: process.platform === 'darwin' ? 'panel' : 'toolbar',
       ...(process.platform === 'darwin' ? { enableLargerThanScreen: true } : {}),
       show: false,
-      title: o.title ?? 'PC Maxxer',
+      title: o.title ?? t("PC Maxxer"),
       webPreferences: webPrefs(o.preload),
     });
     win.setAlwaysOnTop(true, 'screen-saver');
@@ -256,7 +257,7 @@ export class PcOverlay {
   }
 
   private getReady(): void {
-    this.say('Getting ready…', 'status');
+    this.say(t("Getting ready…"), 'status');
     const id = this.prime();
     if (!id) {
       this.ready();
@@ -272,7 +273,7 @@ export class PcOverlay {
     this.voiceUi(true, true);
     if (this.state.phase !== 'load') return;
     this.update({ phase: 'listen', progress: 1, listenAt: Date.now() });
-    this.say('Ready. Tell me what to do.', 'note');
+    this.say(t("Ready. Tell me what to do."), 'note');
   }
 
   private prime(): string | null {
@@ -298,10 +299,10 @@ export class PcOverlay {
     this.loading = { t0, floor: 0.02, timer: setInterval(tick, 700) };
     this.state = { phase: 'load', mic: cfg.mic, progress: 0.02 };
     this.push();
-    this.say('Loading Qwen 4 · 2%', 'status');
+    this.say(t("Loading Qwen 4 · 2%"), 'status');
     this.notify({ type: 'load_start' });
     const ok = this.send({ type: 'load', id: 'pcv-load', model: cfg.gen.model, context: cfg.gen.context, variant: cfg.gen.variant, turbo: cfg.gen.turbo });
-    if (ok === false) this.loadFailed('The engine is not running.');
+    if (ok === false) this.loadFailed(t("The engine is not running."));
   }
 
   private finishLoad(): void {
@@ -319,7 +320,7 @@ export class PcOverlay {
     clearInterval(this.loading.timer);
     this.loading = null;
     this.update({ phase: 'error', progress: 0 });
-    this.say(msg.length > 90 ? 'Qwen 4 could not load. Try again.' : msg, 'status');
+    this.say(msg.length > 90 ? t("Qwen 4 could not load. Try again.") : msg, 'status');
   }
 
   engineMessage(m: Record<string, unknown>): void {
@@ -329,10 +330,10 @@ export class PcOverlay {
       this.model = { id: m.loaded ? String(m.model ?? '') : null, context: typeof m.context === 'number' ? m.context : null, variant: typeof m.variant === 'string' ? m.variant : null };
       if (this.loading && this.voice) {
         if (!this.needsLoad(this.voice)) this.finishLoad();
-        else if (m.id === 'pcv-load') this.loadFailed('Qwen 4 could not load. Try again.');
+        else if (m.id === 'pcv-load') this.loadFailed(t("Qwen 4 could not load. Try again."));
       }
     } else if (m.type === 'error' && m.id === 'pcv-load') {
-      this.loadFailed(String(m.message ?? 'Qwen 4 could not load.'));
+      this.loadFailed(String(m.message ?? t("Qwen 4 could not load.")));
     }
   }
 
@@ -383,7 +384,7 @@ export class PcOverlay {
     }
     this.orbFor = kind;
     this.wide = false;
-    const o = this.overlayWindow({ w: this.orbWidth(), h: ORB_H, focusable: true, clickThrough: false, url: `pc-overlay.html?orb=${kind}`, preload: true, title: kind === 'voice' ? 'PC Maxxer (Voice)' : 'PC Maxxer (Text)' });
+    const o = this.overlayWindow({ w: this.orbWidth(), h: ORB_H, focusable: true, clickThrough: false, url: `pc-overlay.html?orb=${kind}`, preload: true, title: kind === 'voice' ? t("PC Maxxer (Voice)") : t("PC Maxxer (Text)") });
     if (FORWARD) o.setIgnoreMouseEvents(true, { forward: true });
     o.on('closed', () => {
       if (this.orb === o) this.orb = null;
@@ -468,7 +469,7 @@ export class PcOverlay {
   private remember(status: string): void {
     if (!this.heardText) return;
     const steps = squash(this.acts).slice(-14).join(', ');
-    const what = steps ? `${status}. Steps: ${steps}` : status === 'done' ? 'answered, nothing was changed on the computer' : status;
+    const what = steps ? `${status}. Steps: ${steps}` : status === 'done' ? t("answered, nothing was changed on the computer") : status;
     this.notes.push(`- User: "${this.heardText.slice(0, 200)}" → ${what}${this.lastWindow ? `. Active window after: "${this.lastWindow.slice(0, 80)}"` : ''}`);
     while (this.notes.length > 1 && (this.notes.length > 8 || this.notes.join('\n').length > MEMORY_CHARS)) this.notes.shift();
   }
@@ -500,7 +501,7 @@ export class PcOverlay {
     if (!this.voice || this.id !== runId || this.state.phase !== 'hear') return;
     if (NOISE.test(text)) {
       this.update({ phase: answering ? 'question' : 'listen', listenAt: Date.now() });
-      if (!text) this.say('Didn’t catch that. Try again.', 'note');
+      if (!text) this.say(t("Didn’t catch that. Try again."), 'note');
       return;
     }
     if (answering && this.id && call) {
@@ -546,7 +547,7 @@ export class PcOverlay {
       this.voiceRun = false;
       this.closeGlows();
       this.update({ phase: 'listen', listenAt: Date.now() });
-      this.say('The engine is not running.', 'note');
+      this.say(t("The engine is not running."), 'note');
     }
   }
 
@@ -554,14 +555,14 @@ export class PcOverlay {
     if (!this.voice || this.loading || this.readying) return;
     if (this.id && this.voiceRun) {
       this.send({ type: 'cancel', id: this.id });
-      this.remember('interrupted by the user for a new instruction');
+      this.remember(t("interrupted by the user for a new instruction"));
       this.id = null;
       this.voiceRun = false;
       this.heardText = '';
       this.closeGlows();
     }
     this.update({ phase: 'listen', call: undefined, listenAt: Date.now() });
-    this.say('Listening. What next?', 'note');
+    this.say(t("Listening. What next?"), 'note');
     this.prime();
   }
 
@@ -580,26 +581,26 @@ export class PcOverlay {
       return;
     }
     if (!this.id) return;
-    const t = m.type;
+    const mt = m.type;
     const ask = this.state.phase === 'question' || this.state.phase === 'hear';
-    if (t === 'tokens') {
+    if (mt === 'tokens') {
       if (!m.think && typeof m.text === 'string') this.reply += m.text;
       if (this.state.phase !== 'think' && !ask) this.update({ phase: 'think' });
-    } else if (t === 'tool_prep' && m.state === 'start') {
+    } else if (mt === 'tool_prep' && m.state === 'start') {
       if (!ask) this.update({ phase: 'think' });
-    } else if (t === 'turn_end') {
+    } else if (mt === 'turn_end') {
       if (this.voiceRun && this.reply.trim() && !m.retry) {
         this.lastReply = this.reply.trim();
         this.say(this.lastReply);
       }
       this.reply = '';
-    } else if (t === 'tool_call') {
+    } else if (mt === 'tool_call') {
       this.update({ phase: 'act' });
-    } else if (t === 'tool_question') {
+    } else if (mt === 'tool_question') {
       this.update({ phase: 'question', call: String(m.call ?? ''), listenAt: Date.now() });
       if (this.voiceRun) this.say(String(m.question ?? ''), 'ask');
       else this.showHost();
-    } else if (t === 'tool_result') {
+    } else if (mt === 'tool_result') {
       const detail = String(m.detail ?? '').split('\n')[0];
       const title = String(m.title ?? '');
       const win = /Active window: "([^"]*)"/.exec(String(m.model ?? ''));
@@ -607,11 +608,11 @@ export class PcOverlay {
       if (m.ok && title && !/^Looked at|^Waited/.test(title)) this.acts.push(title.replace(/[“”]/g, '"').slice(0, 70));
       if (!m.ok) this.acts.push(`failed: ${detail.slice(0, 60)}`);
       this.update({ phase: 'act', call: undefined });
-    } else if (t === 'done') {
+    } else if (mt === 'done') {
       if (this.voiceRun) this.voiceDone(!!m.cancelled, '');
       else this.finish(m.cancelled ? 'stopped' : 'done');
-    } else if (t === 'error') {
-      if (this.voiceRun) this.voiceDone(false, String(m.message ?? 'Something went wrong.'));
+    } else if (mt === 'error') {
+      if (this.voiceRun) this.voiceDone(false, String(m.message ?? t("Something went wrong.")));
       else this.finish('error');
     }
   }
@@ -619,10 +620,10 @@ export class PcOverlay {
   private voiceDone(cancelled: boolean, error: string): void {
     this.closeGlows();
     if (this.id) this.voiceIds.delete(this.id);
-    this.remember(cancelled ? 'stopped by the user' : error ? `failed (${error.slice(0, 80)})` : 'done');
-    if (cancelled) this.say('Stopped.', 'note');
-    else if (error) this.say(error.length > 80 ? 'Something went wrong. Try again.' : error, 'note');
-    else if (!this.lastReply) this.say('Done.');
+    this.remember(cancelled ? t("stopped by the user") : error ? `failed (${error.slice(0, 80)})` : 'done');
+    if (cancelled) this.say(t("Stopped."), 'note');
+    else if (error) this.say(error.length > 80 ? t("Something went wrong. Try again.") : error, 'note');
+    else if (!this.lastReply) this.say(t("Done."));
     this.id = null;
     this.voiceRun = false;
     this.reply = '';

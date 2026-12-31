@@ -1,15 +1,15 @@
 import type { EngineMsg } from './agent.js';
+import { t } from './i18n.js';
 
-export const COMPACT_ASK =
-  'Write a compact summary of our whole conversation so far, so we can keep going with less context. Keep it under 400 words and start with what is still open. Write plain notes in English, not a reply to me, with these parts: Goal (what I am trying to do and how I want it). Done (what is finished, with exact file names and paths, commands that were run and what came out). Open (what I asked for that is not done yet, and the exact next step; write “nothing” when everything I asked for is finished). Facts (decisions, names, numbers, errors and anything else that is still needed; copy short code exactly, for long code keep its structure and the parts still being changed). Leave out greetings and anything that no longer matters.';
+export const COMPACT_ASK = "Write a compact summary of our whole conversation so far, so we can keep going with less context. Keep it under 400 words and start with what is still open. Write plain notes in English, not a reply to me, with these parts: Goal (what I am trying to do and how I want it). Done (what is finished, with exact file names and paths, commands that were run and what came out). Open (what I asked for that is not done yet, and the exact next step; write “nothing” when everything I asked for is finished). Facts (decisions, names, numbers, errors and anything else that is still needed; copy short code exactly, for long code keep its structure and the parts still being changed). Leave out greetings and anything that no longer matters."
 
-export const GO_ON = 'Continue exactly where you left off and finish what I asked for. Do not repeat what is already there.';
+export const GO_ON = "Continue exactly where you left off and finish what I asked for. Do not repeat what is already there."
 
-export const GO_ON_TOOLS = 'Go on with what I asked for. Everything under Done is finished and correct, so do not read or check those files again. If nothing is open any more, tell me in one or two sentences that it is done.';
+export const GO_ON_TOOLS = "Go on with what I asked for. Everything under Done is finished and correct, so do not read or check those files again. If nothing is open any more, tell me in one or two sentences that it is done."
 
-export const WRAP_UP = 'Tell me in two or three sentences what is finished and what is still open. Do not use tools now.';
+export const WRAP_UP = "Tell me in two or three sentences what is finished and what is still open. Do not use tools now."
 
-const GAP = '\n[… left out to save context …]\n';
+const GAP = "\n[… left out to save context …]\n"
 
 export interface Pace {
   read: number;
@@ -107,7 +107,7 @@ export function digest(list: EngineMsg[], most: number): EngineMsg[] {
     steps.unshift(t);
     left -= t.length;
   }
-  return [{ role: 'user', content: `These are the notes of our conversation so far.\n\n${head}${steps.length ? `\n\nTool calls and results, oldest first:\n${steps.join('\n')}` : ''}` }, { role: 'assistant', content: 'I have read the notes.' }];
+  return [{ role: 'user', content: `These are the notes of our conversation so far.\n\n${head}${steps.length ? `\n\nTool calls and results, oldest first:\n${steps.join('\n')}` : ''}` }, { role: 'assistant', content: t("I have read the notes.") }];
 }
 
 export function lastPart(list: EngineMsg[], room: number, askMost = 6000): { keep: EngineMsg[]; ask: string } {
@@ -150,6 +150,6 @@ export function shorten(list: EngineMsg[], over: number): EngineMsg[] {
 export function summaryNote(summary: string, ask: string | undefined, tools: boolean): string {
   const parts = [`Summary of the earlier part of this conversation (older messages were compacted to save context):\n\n${summary}`];
   if (ask) parts.push(`The user's last request, word for word:\n${ask}`);
-  parts.push(tools ? 'All your tools work exactly as before. Whatever is listed as open is not done yet: do it with tool calls, do not only say that you will. Whatever is listed as done is finished: do not read or check it again unless you have to change it.' : 'Whatever is listed as open is not done yet.');
+  parts.push(tools ? t("All your tools work exactly as before. Whatever is listed as open is not done yet: do it with tool calls, do not only say that you will. Whatever is listed as done is finished: do not read or check it again unless you have to change it.") : t("Whatever is listed as open is not done yet."));
   return parts.join('\n\n');
 }

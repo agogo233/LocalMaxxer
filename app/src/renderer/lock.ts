@@ -1,5 +1,6 @@
 import { h, icon, logo, PC } from './dom.js';
 import * as store from './store.js';
+import { t } from './i18n.js';
 
 export interface PinPadOpts {
   title: string;
@@ -20,7 +21,7 @@ export function pinPad(opts: PinPadOpts): { el: HTMLElement; destroy(): void; re
   };
   const submit = async () => {
     if (busy || pin.length < 4) {
-      if (pin.length < 4) msg.textContent = 'Use 4 to 8 digits.';
+      if (pin.length < 4) msg.textContent = t("Use 4 to 8 digits.");
       return;
     }
     busy = true;
@@ -47,7 +48,7 @@ export function pinPad(opts: PinPadOpts): { el: HTMLElement; destroy(): void; re
     msg.textContent = '';
     render();
   };
-  const key = (label: string | Node, k: string, cls = '') => h('button', { class: `pin-key ${cls}`, type: 'button', 'aria-label': k === 'back' ? 'Delete' : k === 'ok' ? 'Continue' : k, onclick: () => press(k) }, label);
+  const key = (label: string | Node, k: string, cls = '') => h('button', { class: `pin-key ${cls}`, type: 'button', 'aria-label': k === 'back' ? 'Delete' : k === 'ok' ? t("Continue") : k, onclick: () => press(k) }, label);
   const pad = h('div', { class: 'pin-pad' },
     ...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => key(d, d)),
     key(icon('close', 16), 'back', 'aux'),
@@ -81,8 +82,8 @@ export function lockScreen(root: HTMLElement, max: number, fails: number): Promi
   return new Promise((resolve) => {
     const left = max - fails;
     const pad = pinPad({
-      title: 'LocalMaxxer is locked',
-      sub: left < max ? `${left} ${left === 1 ? 'try' : 'tries'} left before everything on this ${PC} is erased.` : 'Enter your PIN to open your chats and bots.',
+      title: t("LocalMaxxer is locked"),
+      sub: left < max ? `${left} ${left === 1 ? 'try' : 'tries'} left before everything on this ${PC} is erased.` : t("Enter your PIN to open your chats and bots."),
       onSubmit: async (pin) => {
         const r = await window.lmx.unlock(pin);
         if (r.ok) {
@@ -92,7 +93,7 @@ export function lockScreen(root: HTMLElement, max: number, fails: number): Promi
         }
         if (r.wipe) {
           pad.destroy();
-          root.replaceChildren(h('div', { class: 'lock-screen' }, h('div', { class: 'pin' }, h('div', { class: 'pin-title' }, 'Erasing everything'), h('div', { class: 'pin-sub' }, 'Too many wrong PINs. LocalMaxxer is deleting its models, chats and caches, then it restarts fresh.'), h('span', { class: 'spinner-sm' }))));
+          root.replaceChildren(h('div', { class: 'lock-screen' }, h('div', { class: 'pin' }, h('div', { class: 'pin-title' }, t("Erasing everything")), h('div', { class: 'pin-sub' }, t("Too many wrong PINs. LocalMaxxer is deleting its models, chats and caches, then it restarts fresh.")), h('span', { class: 'spinner-sm' }))));
           return null;
         }
         return `Wrong PIN. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left before everything is erased.`;
@@ -103,7 +104,7 @@ export function lockScreen(root: HTMLElement, max: number, fails: number): Promi
 }
 
 function modal(content: HTMLElement, onClose: () => void): { close(): void } {
-  const back = h('div', { class: 'modal-back' }, h('div', { class: 'modal' }, h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Close', onclick: () => close() }, icon('close', 15)), content));
+  const back = h('div', { class: 'modal-back' }, h('div', { class: 'modal' }, h('button', { class: 'modal-x', type: 'button', 'aria-label': t("Close"), onclick: () => close() }, icon('close', 15)), content));
   const close = () => {
     back.remove();
     document.removeEventListener('keydown', esc);
@@ -125,27 +126,27 @@ export function setupPin(onPin: (pin: string) => Promise<boolean>): Promise<bool
     let first = '';
     let done = false;
     const pad = pinPad({
-      title: 'Choose a PIN',
-      sub: '4 to 8 digits. 6 or more is much harder to guess.',
+      title: t("Choose a PIN"),
+      sub: t("4 to 8 digits. 6 or more is much harder to guess."),
       onSubmit: async (pin) => {
         if (!first) {
           first = pin;
-          pad.reset('Enter it again', 'There is no way to recover a forgotten PIN.');
+          pad.reset(t("Enter it again"), t("There is no way to recover a forgotten PIN."));
           return null;
         }
         if (pin !== first) {
           first = '';
-          pad.reset('Choose a PIN', '4 to 8 digits. 6 or more is much harder to guess.');
-          return 'The PINs did not match. Start again.';
+          pad.reset(t("Choose a PIN"), t("4 to 8 digits. 6 or more is much harder to guess."));
+          return t("The PINs did not match. Start again.");
         }
         const ok = await onPin(pin);
-        if (!ok) return 'Could not turn on the lock.';
+        if (!ok) return t("Could not turn on the lock.");
         done = true;
         m.close();
         return null;
       },
     });
-    const m = modal(h('div', { class: 'modal-body' }, pad.el, h('div', { class: 'pin-note' }, icon('lock', 13), 'Chats and bots are encrypted with AES-256 using a key made from your PIN. Three wrong PINs erase everything.')), () => {
+    const m = modal(h('div', { class: 'modal-body' }, pad.el, h('div', { class: 'pin-note' }, icon('lock', 13), t("Chats and bots are encrypted with AES-256 using a key made from your PIN. Three wrong PINs erase everything."))), () => {
       pad.destroy();
       resolve(done);
     });
@@ -178,14 +179,14 @@ export function confirmPanic(): Promise<boolean> {
     let done = false;
     let timer: number | undefined;
     const fill = h('span', { class: 'hold-fill' });
-    const label = h('span', { class: 'hold-label' }, 'Hold to erase everything');
+    const label = h('span', { class: 'hold-label' }, t("Hold to erase everything"));
     const btn = h('button', { class: 'hold-btn', type: 'button' }, fill, label);
     const start = (e: Event) => {
       e.preventDefault();
       btn.classList.add('holding');
       timer = window.setTimeout(() => {
         done = true;
-        label.textContent = 'Erasing…';
+        label.textContent = t("Erasing…");
         btn.classList.add('fired');
         void window.lmx.panic().then(() => m.close());
       }, 2000);
@@ -201,7 +202,7 @@ export function confirmPanic(): Promise<boolean> {
     const m = modal(
       h('div', { class: 'modal-body panic-body' },
         h('div', { class: 'panic-ic' }, icon('alert', 22)),
-        h('div', { class: 'pin-title' }, 'Erase everything?'),
+        h('div', { class: 'pin-title' }, t("Erase everything?")),
         h('div', { class: 'panic-text' }, `This deletes all downloaded models, every chat and job, the agent browser profile with its logins, your settings and all caches from this ${PC}. LocalMaxxer then restarts like new. Files made by AI models in your folders stay. This cannot be undone.`),
         btn,
       ),

@@ -1,6 +1,7 @@
 import { append, h, icon, PC } from './dom.js';
 import { running as busy, variantsOf, watch } from './downloads.js';
 import { modelPick, noModel } from './images.js';
+import { t } from './i18n.js';
 
 export const CLIP_MODEL = 'minimax-h3';
 const MOVIES = 'movies';
@@ -42,7 +43,7 @@ export type VideoEngine = 'h3' | 'qwen';
 
 export function engineSeg(on: VideoEngine, pick: (e: VideoEngine) => void): HTMLElement {
   const b = (id: VideoEngine, ic: string, label: string, tip: string) => h('button', { class: on === id ? 'on' : '', type: 'button', title: tip, 'aria-pressed': String(on === id), onclick: () => { if (on !== id) pick(id); } }, icon(ic, 14), label);
-  return h('div', { class: 'seg cv-engine' }, b('qwen', 'motion', 'Animation (Code)', 'A chat model writes an animation'), b('h3', 'film', 'Real video', 'A video model films it, with sound'));
+  return h('div', { class: 'seg cv-engine' }, b('qwen', 'motion', t("Animation (Code)"), t("A chat model writes an animation")), b('h3', 'film', t("Real video"), t("A video model films it, with sound")));
 }
 
 export interface ClipDeps {
@@ -59,16 +60,16 @@ export interface ClipDeps {
 }
 
 export const CLIP_SHAPES: { id: string; label: string; w: number; h: number; ic: string }[] = [
-  { id: 'wide', label: 'Wide', w: 832, h: 480, ic: 'M3 7h18v10H3z' },
-  { id: 'tall', label: 'Tall', w: 480, h: 832, ic: 'M7 3h10v18H7z' },
-  { id: 'square', label: 'Square', w: 640, h: 640, ic: 'M5 5h14v14H5z' },
-  { id: 'quick', label: 'Quick', w: 640, h: 352, ic: 'M7 7h10v10H7z' },
+  { id: 'wide', label: t("Wide"), w: 832, h: 480, ic: "M3 7h18v10H3z" },
+  { id: 'tall', label: t("Tall"), w: 480, h: 832, ic: "M7 3h10v18H7z" },
+  { id: 'square', label: t("Square"), w: 640, h: 640, ic: "M5 5h14v14H5z" },
+  { id: 'quick', label: t("Quick"), w: 640, h: 352, ic: "M7 7h10v10H7z" },
 ];
 
 export const CLIP_LENGTHS = [3, 5, 8];
 
 const SIDES: Record<string, string[]> = { [CLIP_MODEL]: ['te', 'tok', 'vae'], [MOVIES]: ['te', 'vae'] };
-const OURS: Record<string, ClipKind> = { dit: { name: 'MiniMax H3 Turbo', bits: '4-bit', maker: 'MiniMaxAI' }, 'wan-turbo': { name: 'Wan 2.2 5B Turbo', bits: '4-bit', maker: 'Wan-AI' } };
+const OURS: Record<string, ClipKind> = { dit: { name: t("MiniMax H3 Turbo"), bits: '4-bit', maker: t("MiniMaxAI") }, 'wan-turbo': { name: t("Wan 2.2 5B Turbo"), bits: '4-bit', maker: t("Wan-AI") } };
 const own = () => CLIP_HOMES.flatMap((m) => variantsOf(m)).filter((s) => s.info && !SIDES[s.model].includes(s.variant));
 
 export interface ClipKind {
@@ -107,17 +108,17 @@ export function setClipVariant(v: string): void {
 
 export const clipReady = (): boolean => clipDone(chosenClip());
 export const clipSize = (v = chosenClip()): number => clipParts(v).reduce((n, s) => n + s.total, 0);
-export const clipName = (): string => clipKind(chosenClip())?.name ?? 'MiniMax H3 Turbo';
+export const clipName = (): string => clipKind(chosenClip())?.name ?? t("MiniMax H3 Turbo");
 
 export function startClipDownload(v = chosenClip()): void {
   setClipVariant(v);
   for (const s of clipParts(v)) if (s.status !== 'done' && !busy(s)) void window.lmx.download('start', s.model, s.variant);
 }
 
-const STAGE: Record<string, string> = { text: 'Reading your prompt', load: 'Loading the video model', denoise: 'Making the frames', decode: 'Turning it into pixels', encode: 'Saving the MP4' };
+const STAGE: Record<string, string> = { text: t("Reading your prompt"), load: t("Loading the video model"), denoise: t("Making the frames"), decode: t("Turning it into pixels"), encode: t("Saving the MP4") };
 
 export function clipStage(r: ClipRun): string {
-  const base = STAGE[r.stage] ?? 'Starting';
+  const base = STAGE[r.stage] ?? t("Starting");
   return r.stage === 'denoise' || r.stage === 'load' || r.stage === 'decode' ? `${base} · ${Math.round(r.progress * 100)}%` : base;
 }
 
@@ -146,7 +147,7 @@ export function createClipView(deps: ClipDeps) {
   let shape = localStorage.getItem('lmx.clipShape') ?? 'wide';
   let seconds = Number(localStorage.getItem('lmx.clipSeconds')) || 5;
   let sound = localStorage.getItem('lmx.clipSound') !== 'off';
-  const input = h('textarea', { class: 'composer-input iv-input', rows: 2, spellcheck: 'true', placeholder: 'Describe the video: who, what happens, where, the sound' }) as HTMLTextAreaElement;
+  const input = h('textarea', { class: 'composer-input iv-input', rows: 2, spellcheck: 'true', placeholder: t("Describe the video: who, what happens, where, the sound") }) as HTMLTextAreaElement;
   const shapeRow = h('div', { class: 'iv-sizes' });
   const lenRow = h('div', { class: 'iv-sizes cv-lens' });
   const goBtn = h('button', { class: 'btn btn-primary iv-go', type: 'button' }) as HTMLButtonElement;
@@ -195,9 +196,9 @@ export function createClipView(deps: ClipDeps) {
       ...CLIP_LENGTHS.map((n) =>
         h('button', { class: `iv-size ${n === seconds ? 'on' : ''}`, type: 'button', title: `${n} seconds`, disabled: !!run, onclick: () => { seconds = n; localStorage.setItem('lmx.clipSeconds', String(n)); renderControls(); } }, h('span', null, `${n} s`)),
       ),
-      h('button', { class: `iv-size ${sound ? 'on' : ''}`, type: 'button', 'aria-pressed': String(sound), disabled: !!run, onclick: () => { sound = !sound; localStorage.setItem('lmx.clipSound', sound ? 'on' : 'off'); renderControls(); } }, icon(sound ? 'sound' : 'mute', 14), h('span', null, sound ? 'Sound' : 'Muted')),
+      h('button', { class: `iv-size ${sound ? 'on' : ''}`, type: 'button', 'aria-pressed': String(sound), disabled: !!run, onclick: () => { sound = !sound; localStorage.setItem('lmx.clipSound', sound ? 'on' : 'off'); renderControls(); } }, icon(sound ? 'sound' : 'mute', 14), h('span', null, sound ? t("Sound") : t("Muted"))),
     );
-    goBtn.replaceChildren(...(run ? [icon('stop', 14), h('span', null, 'Stop')] : [icon('film', 14), h('span', null, 'Make video')]));
+    goBtn.replaceChildren(...(run ? [icon('stop', 14), h('span', null, t("Stop"))] : [icon('film', 14), h('span', null, t("Make video"))]));
     goBtn.classList.toggle('btn-primary', !run);
     goBtn.classList.toggle('btn-ghost', !!run);
     goBtn.disabled = !run && !clipReady();
@@ -223,7 +224,7 @@ export function createClipView(deps: ClipDeps) {
       const frac = total ? done / total : 0;
       const gbs = (n: number) => `${(n / 1e9).toFixed(1)} GB`;
       const left = speed > 0 ? Math.max(0, (total - done) / speed) : 0;
-      const mins = left >= 60 ? `about ${Math.ceil(left / 60)} min left` : left > 0 ? 'less than a minute left' : '';
+      const mins = left >= 60 ? `about ${Math.ceil(left / 60)} min left` : left > 0 ? t("less than a minute left") : '';
       const next = `${live}|${err}|${started}|${Math.round(frac * 400)}|${Math.round(speed / 1e5)}|${total}`;
       if (next === sig) return;
       sig = next;
@@ -233,14 +234,14 @@ export function createClipView(deps: ClipDeps) {
       card.replaceChildren();
       append(card, [
         h('div', { class: 'iv-dl-ic' }, icon('film', 22)),
-        h('div', { class: 'dl-title' }, live ? 'Downloading the video model' : started && !err ? 'Download paused' : 'Download the video model to start'),
+        h('div', { class: 'dl-title' }, live ? t("Downloading the video model") : started && !err ? t("Download paused") : t("Download the video model to start")),
         h('div', { class: 'dl-sub' }, `${clipName()}, ${gbs(total)}. Saved on this ${PC}.`),
         started || live ? h('div', { class: 'iv-dl-bar' }, h('div', { class: 'iv-dl-fill', style: { width: `${(frac * 100).toFixed(1)}%` } })) : null,
         started || live ? h('div', { class: 'iv-dl-meta' }, [`${gbs(done)} of ${gbs(total)}`, live && speed > 0 ? `${(speed / 1e6).toFixed(1)} MB/s` : '', live ? mins : ''].filter(Boolean).join(' · ')) : null,
         err ? h('div', { class: 'iv-dl-err' }, err) : null,
         live
           ? h('button', { class: 'btn btn-ghost iv-dl-btn', type: 'button', onclick: pause }, icon('pause', 15), 'Pause')
-          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startClipDownload() }, icon(err ? 'retry' : 'download', 15), err ? 'Try again' : started ? 'Resume download' : `Download · ${gbs(total)}`),
+          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startClipDownload() }, icon(err ? 'retry' : 'download', 15), err ? t("Try again") : started ? t("Resume download") : `Download · ${gbs(total)}`),
       ]);
     });
     return card;
@@ -259,12 +260,12 @@ export function createClipView(deps: ClipDeps) {
       frame,
       h('div', { class: 'iv-meta' },
         h('div', { class: 'iv-prompt', title: item.prompt }, item.prompt),
-        h('div', { class: 'iv-sub' }, [`${item.width}×${item.height}`, `${item.duration.toFixed(1)} s`, item.audio ? 'with sound' : '', item.ms ? `made in ${Math.round(item.ms / 60000) >= 1 ? `${Math.round(item.ms / 60000)} min` : `${Math.round(item.ms / 1000)} s`}` : ''].filter(Boolean).join(' · ')),
+        h('div', { class: 'iv-sub' }, [`${item.width}×${item.height}`, `${item.duration.toFixed(1)} s`, item.audio ? t("with sound") : '', item.ms ? `made in ${Math.round(item.ms / 60000) >= 1 ? `${Math.round(item.ms / 60000)} min` : `${Math.round(item.ms / 1000)} s`}` : ''].filter(Boolean).join(' · ')),
         h('div', { class: 'iv-acts' },
-          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.open(item.path) }, icon('play', 14), h('span', null, 'Open in player')),
-          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.showItem(item.path) }, icon('folder', 14), h('span', null, 'Show in folder')),
-          h('button', { class: 'copy-btn', type: 'button', onclick: () => { input.value = item.prompt; autosize(); input.focus(); } }, icon('edit', 14), h('span', null, 'Edit prompt')),
-          h('button', { class: 'copy-btn', type: 'button', disabled: !!deps.running(), onclick: () => deps.generate(item.prompt, item.width, item.height, item.seconds || 5, sound && clipSound()) }, icon('retry', 14), h('span', null, 'Another one')),
+          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.open(item.path) }, icon('play', 14), h('span', null, t("Open in player"))),
+          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.showItem(item.path) }, icon('folder', 14), h('span', null, t("Show in folder"))),
+          h('button', { class: 'copy-btn', type: 'button', onclick: () => { input.value = item.prompt; autosize(); input.focus(); } }, icon('edit', 14), h('span', null, t("Edit prompt"))),
+          h('button', { class: 'copy-btn', type: 'button', disabled: !!deps.running(), onclick: () => deps.generate(item.prompt, item.width, item.height, item.seconds || 5, sound && clipSound()) }, icon('retry', 14), h('span', null, t("Another one"))),
         ),
       ),
     );
@@ -313,7 +314,7 @@ export function createClipView(deps: ClipDeps) {
     const left = p > 0.2 ? (secs * (1 - p)) / p : null;
     wait.arc.setAttribute('stroke-dasharray', `${(Math.max(0.01, p) * RING).toFixed(1)} ${RING.toFixed(1)}`);
     wait.pct.textContent = `${Math.round(p * 100)}%`;
-    wait.stage.textContent = STAGE[r.stage] ?? 'Starting';
+    wait.stage.textContent = STAGE[r.stage] ?? t("Starting");
     wait.time.textContent = left !== null ? `${clock(secs)} so far · about ${clock(Math.max(1, left))} left` : `${clock(secs)} so far`;
     wait.edge.style.setProperty('width', `${(p * 100).toFixed(1)}%`);
     return wait.root;
@@ -324,7 +325,7 @@ export function createClipView(deps: ClipDeps) {
     window.clearTimeout(tick);
     if (!clipReady()) {
       wait = null;
-      stage.replaceChildren(h('div', { class: 'iv-empty' }, h('h1', { class: 'greet' }, 'What should we film?'), engineSeg('h3', (e) => deps.setEngine(e)), clipParts().some((p) => p.variant === chosenClip() && (p.done > 0 || busy(p))) ? downloadCard() : noModel('video', deps.choose)));
+      stage.replaceChildren(h('div', { class: 'iv-empty' }, h('h1', { class: 'greet' }, t("What should we film?")), engineSeg('h3', (e) => deps.setEngine(e)), clipParts().some((p) => p.variant === chosenClip() && (p.done > 0 || busy(p))) ? downloadCard() : noModel('video', deps.choose)));
       return;
     }
     const run = deps.running();
@@ -342,8 +343,8 @@ export function createClipView(deps: ClipDeps) {
     }
     stage.replaceChildren(
       h('div', { class: 'iv-empty' },
-        h('h1', { class: 'greet' }, 'What should we film?'),
-        h('p', { class: 'sub' }, deps.chatBusy() ? 'The chat is busy. Videos start when it is free.' : `${clipName()} running privately on your ${PC}`),
+        h('h1', { class: 'greet' }, t("What should we film?")),
+        h('p', { class: 'sub' }, deps.chatBusy() ? t("The chat is busy. Videos start when it is free.") : `${clipName()} running privately on your ${PC}`),
         engineSeg('h3', (e) => deps.setEngine(e)),
       ),
     );

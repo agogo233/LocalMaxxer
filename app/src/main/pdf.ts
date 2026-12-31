@@ -1,5 +1,6 @@
 import * as crypto from 'crypto';
 import * as zlib from 'zlib';
+import { t } from './i18n';
 
 class Name {
   constructor(readonly v: string) {}
@@ -317,8 +318,8 @@ class Doc {
     let lock: Val | undefined;
     let id: Val | undefined;
     const take = (d: Dict) => {
-      if (d.has('Root')) this.root = (this.get(d.get('Root')) as Dict) ?? this.root;
-      lock ??= d.get('Encrypt');
+      if (d.has("Root")) this.root = (this.get(d.get("Root")) as Dict) ?? this.root;
+      lock ??= d.get("Encrypt");
       id ??= d.get('ID');
     };
     const heads: Dict[] = [];
@@ -332,14 +333,14 @@ class Doc {
       const n = /(\d+)\s+\d+\s+$/.exec(s.slice(Math.max(0, from - 30), from))?.[1];
       const v = n ? this.get(new Ref(Number(n), 0)) : null;
       if (!isStream(v)) continue;
-      if (m[1] === 'XRef') heads.push(v.dict);
+      if (m[1] === "XRef") heads.push(v.dict);
       else {
         streams.push(v);
         (v as Stream & { n?: number }).n = Number(n);
       }
     }
     for (const d of heads) {
-      lock ??= d.get('Encrypt');
+      lock ??= d.get("Encrypt");
       id ??= d.get('ID');
     }
     if (lock) this.unlock(this.get(lock), this.get(id));
@@ -360,10 +361,10 @@ class Doc {
     }
     this.seen.clear();
     heads.forEach(take);
-    if (!this.root || !this.root.has('Pages')) {
+    if (!this.root || !this.root.has("Pages")) {
       for (const k of [...this.at.keys(), ...this.packed.keys()]) {
         const d = this.get(new Ref(k, 0));
-        if (isDict(d) && this.name(d.get('Type')) === 'Catalog') this.root = d;
+        if (isDict(d) && this.name(d.get('Type')) === "Catalog") this.root = d;
       }
     }
   }
@@ -373,7 +374,7 @@ class Doc {
     const v = Number(e.get('V') ?? 0);
     const r = Number(e.get('R') ?? 2);
     const cf = this.get(e.get('CF'));
-    const std = isDict(cf) ? this.get(cf.get('StdCF')) : null;
+    const std = isDict(cf) ? this.get(cf.get("StdCF")) : null;
     const how = isDict(std) ? this.name(std.get('CFM')) : '';
     this.aes = how === 'AESV2' || how === 'AESV3';
     this.whole = v >= 5;
@@ -406,7 +407,7 @@ class Doc {
     P.writeInt32LE(Number(e.get('P') ?? 0) | 0);
     const first = Array.isArray(ids) ? this.get(ids[0]) : null;
     const id = Buffer.isBuffer(first) ? first : Buffer.alloc(0);
-    let k = md5(FILL, O.subarray(0, 32), P, id, r >= 4 && e.get('EncryptMetadata') === false ? Buffer.alloc(4, 255) : Buffer.alloc(0));
+    let k = md5(FILL, O.subarray(0, 32), P, id, r >= 4 && e.get("EncryptMetadata") === false ? Buffer.alloc(4, 255) : Buffer.alloc(0));
     if (r >= 3) for (let i = 0; i < 50; i++) k = md5(k.subarray(0, size));
     k = k.subarray(0, size);
     let test = r >= 3 ? rc4(k, md5(FILL, id)) : rc4(k, FILL);
@@ -452,7 +453,7 @@ class Doc {
         let all = this.boxes.get(box[0]);
         if (!all) this.boxes.set(box[0], (all = new Map()));
         const b = this.data(s);
-        v = new Reader(b, Number(this.get(s.dict.get('First')) ?? 0) + box[1]).value() ?? null;
+        v = new Reader(b, Number(this.get(s.dict.get("First")) ?? 0) + box[1]).value() ?? null;
       }
     } else if (this.at.has(n)) {
       const r = new Reader(this.b, this.at.get(n)!);
@@ -483,19 +484,19 @@ class Doc {
       return Array.isArray(x) ? x : x === undefined || x === null ? [] : [x];
     };
     let b = s.raw;
-    if (s.key && this.name(s.dict.get('Type')) !== 'XRef') b = this.open(b, s.key);
-    const how = list(s.dict.get('Filter') ?? s.dict.get('F')).map((f) => this.name(f));
-    const parms = list(s.dict.get('DecodeParms') ?? s.dict.get('DP')).map((p) => this.get(p));
+    if (s.key && this.name(s.dict.get('Type')) !== "XRef") b = this.open(b, s.key);
+    const how = list(s.dict.get("Filter") ?? s.dict.get('F')).map((f) => this.name(f));
+    const parms = list(s.dict.get("DecodeParms") ?? s.dict.get('DP')).map((p) => this.get(p));
     how.forEach((f, i) => {
       const p = parms[i];
       const num = (k: string, d: number) => (isDict(p) ? Number(this.get(p.get(k)) ?? d) : d);
-      if (f === 'FlateDecode' || f === 'Fl') b = unFlate(b);
-      else if (f === 'LZWDecode' || f === 'LZW') b = unLzw(b, num('EarlyChange', 1));
-      else if (f === 'ASCII85Decode' || f === 'A85') b = unpack85(b);
-      else if (f === 'ASCIIHexDecode' || f === 'AHx') b = Buffer.from(b.toString('latin1').split('>')[0].replace(/[^0-9a-fA-F]/g, ''), 'hex');
-      else if (f !== 'Crypt') b = Buffer.alloc(0);
-      const kind = num('Predictor', 1);
-      if (kind > 1 && /Decode$/.test(f)) b = unPredict(b, kind, num('Colors', 1), num('BitsPerComponent', 8), num('Columns', 1));
+      if (f === "FlateDecode" || f === "Fl") b = unFlate(b);
+      else if (f === "LZWDecode" || f === 'LZW') b = unLzw(b, num("EarlyChange", 1));
+      else if (f === "ASCII85Decode" || f === 'A85') b = unpack85(b);
+      else if (f === "ASCIIHexDecode" || f === "AHx") b = Buffer.from(b.toString('latin1').split('>')[0].replace(/[^0-9a-fA-F]/g, ''), 'hex');
+      else if (f !== "Crypt") b = Buffer.alloc(0);
+      const kind = num("Predictor", 1);
+      if (kind > 1 && /Decode$/.test(f)) b = unPredict(b, kind, num("Colors", 1), num("BitsPerComponent", 8), num("Columns", 1));
     });
     return b;
   }
@@ -532,13 +533,13 @@ class Doc {
   font(d: Dict): Font {
     const have = this.fonts.get(d);
     if (have) return have;
-    const wide = this.name(d.get('Subtype')) === 'Type0';
-    const tu = this.get(d.get('ToUnicode'));
+    const wide = this.name(d.get("Subtype")) === "Type0";
+    const tu = this.get(d.get("ToUnicode"));
     const map = isStream(tu) ? this.codes(tu) : null;
     const widths = new Map<number, number>();
     const f: Font = { wide, map, chars: [], widths, normal: wide ? 1000 : 500, scale: 0.001 };
     if (wide) {
-      const kid = this.get((this.get(d.get('DescendantFonts')) as Val[] | undefined)?.[0]);
+      const kid = this.get((this.get(d.get("DescendantFonts")) as Val[] | undefined)?.[0]);
       if (isDict(kid)) {
         f.normal = Number(this.get(kid.get('DW')) ?? 1000);
         const w = this.get(kid.get('W'));
@@ -557,18 +558,18 @@ class Doc {
         }
       }
     } else {
-      const first = Number(this.get(d.get('FirstChar')) ?? 0);
-      const w = this.get(d.get('Widths'));
+      const first = Number(this.get(d.get("FirstChar")) ?? 0);
+      const w = this.get(d.get("Widths"));
       if (Array.isArray(w)) w.forEach((x, i) => widths.set(first + i, Number(this.get(x))));
-      if (this.name(d.get('Subtype')) === 'Type3') {
-        const m = this.get(d.get('FontMatrix'));
+      if (this.name(d.get("Subtype")) === "Type3") {
+        const m = this.get(d.get("FontMatrix"));
         if (Array.isArray(m)) f.scale = Math.abs(Number(this.get(m[0]))) || 0.001;
       }
-      const enc = this.get(d.get('Encoding'));
-      const base = enc instanceof Name ? enc.v : isDict(enc) ? this.name(enc.get('BaseEncoding')) : '';
-      for (let c = 0; c < 256; c++) f.chars[c] = c < 32 ? '' : c < 127 ? String.fromCharCode(c) : base === 'MacRomanEncoding' && c >= 128 ? MAC[c - 128] ?? '' : String.fromCharCode(WIN[c] ?? c);
-      if (/Dingbats/i.test(this.name(d.get('BaseFont')))) for (let c = 33; c < 256; c++) f.chars[c] = c === 110 ? '■' : c === 51 || c === 52 ? '✓' : c >= 53 && c <= 56 ? '✗' : '•';
-      const diff = isDict(enc) ? this.get(enc.get('Differences')) : null;
+      const enc = this.get(d.get("Encoding"));
+      const base = enc instanceof Name ? enc.v : isDict(enc) ? this.name(enc.get("BaseEncoding")) : '';
+      for (let c = 0; c < 256; c++) f.chars[c] = c < 32 ? '' : c < 127 ? String.fromCharCode(c) : base === "MacRomanEncoding" && c >= 128 ? MAC[c - 128] ?? '' : String.fromCharCode(WIN[c] ?? c);
+      if (/Dingbats/i.test(this.name(d.get("BaseFont")))) for (let c = 33; c < 256; c++) f.chars[c] = c === 110 ? '■' : c === 51 || c === 52 ? '✓' : c >= 53 && c <= 56 ? '✗' : '•';
+      const diff = isDict(enc) ? this.get(enc.get("Differences")) : null;
       if (Array.isArray(diff)) {
         let c = 0;
         for (const x of diff) {
@@ -593,36 +594,36 @@ class Doc {
       const d = this.get(v);
       if (!isDict(d) || been.has(d) || deep > 60) return;
       been.add(d);
-      if (from && !d.has('Resources') && from.has('Resources')) d.set('Resources', from.get('Resources')!);
-      const kids = this.get(d.get('Kids'));
+      if (from && !d.has("Resources") && from.has("Resources")) d.set("Resources", from.get("Resources")!);
+      const kids = this.get(d.get("Kids"));
       if (Array.isArray(kids)) kids.forEach((k) => walk(k, d, deep + 1));
       else out.push(d);
     };
-    if (this.root) walk(this.root.get('Pages'), null, 0);
+    if (this.root) walk(this.root.get("Pages"), null, 0);
     if (!out.length) {
       for (const k of [...this.at.keys(), ...this.packed.keys()].sort((a, b) => a - b)) {
         const d = this.get(new Ref(k, 0));
-        if (isDict(d) && this.name(d.get('Type')) === 'Page') out.push(d);
+        if (isDict(d) && this.name(d.get('Type')) === "Page") out.push(d);
       }
     }
     return out;
   }
 
   text(page: Dict): string {
-    const c = this.get(page.get('Contents'));
+    const c = this.get(page.get("Contents"));
     const parts = (Array.isArray(c) ? c : [c]).map((x) => this.get(x)).filter(isStream).map((s) => this.data(s));
     const pen = new Pen();
-    this.run(Buffer.concat(parts.flatMap((p) => [p, Buffer.from('\n')])), this.get(page.get('Resources')), pen, [1, 0, 0, 1, 0, 0], 0);
-    const notes = this.get(page.get('Annots'));
+    this.run(Buffer.concat(parts.flatMap((p) => [p, Buffer.from('\n')])), this.get(page.get("Resources")), pen, [1, 0, 0, 1, 0, 0], 0);
+    const notes = this.get(page.get("Annots"));
     const fields = (Array.isArray(notes) ? notes : [])
       .map((n) => this.get(n))
-      .filter((n): n is Dict => isDict(n) && this.name(n.get('Subtype')) === 'Widget')
+      .filter((n): n is Dict => isDict(n) && this.name(n.get("Subtype")) === "Widget")
       .map((n) => {
-        const up = this.get(n.get('Parent'));
+        const up = this.get(n.get("Parent"));
         const pick = (k: string) => this.get(n.get(k)) ?? (isDict(up) ? this.get(up.get(k)) : undefined);
         const str = (v: Val | undefined) => (Buffer.isBuffer(v) ? (v[0] === 254 && v[1] === 255 ? utf16(v.subarray(2)) : v.toString('latin1')) : v instanceof Name ? v.v : '');
-        const [t, v] = [str(pick('T')), str(pick('V'))];
-        return v && v !== 'Off' ? `${t}: ${v}` : '';
+        const [lbl, v] = [str(pick('T')), str(pick('V'))];
+        return v && v !== "Off" ? `${lbl}: ${v}` : '';
       })
       .filter(Boolean);
     return [pen.done(), ...fields].filter(Boolean).join('\n');
@@ -670,7 +671,7 @@ class Doc {
         case 'cm': ctm = mul(a.slice(-6).map(Number) as Matrix, ctm); break;
         case 'BT': tm = line = [1, 0, 0, 1, 0, 0]; break;
         case 'Tf': {
-          const f = a[0] instanceof Name ? from('Font', (a[0] as Name).v) : null;
+          const f = a[0] instanceof Name ? from("Font", (a[0] as Name).v) : null;
           font = isDict(f) ? this.font(f) : font;
           size = num(1);
           break;
@@ -694,10 +695,10 @@ class Doc {
           }
           break;
         case 'Do': {
-          const x = a[0] instanceof Name ? from('XObject', (a[0] as Name).v) : null;
-          if (isStream(x) && this.name(x.dict.get('Subtype')) === 'Form' && deep < 12) {
-            const m = this.get(x.dict.get('Matrix'));
-            this.run(this.data(x), this.get(x.dict.get('Resources')) ?? res, pen, Array.isArray(m) ? mul(m.map((q) => Number(this.get(q))) as Matrix, ctm) : ctm, deep + 1);
+          const x = a[0] instanceof Name ? from("XObject", (a[0] as Name).v) : null;
+          if (isStream(x) && this.name(x.dict.get("Subtype")) === 'Form' && deep < 12) {
+            const m = this.get(x.dict.get("Matrix"));
+            this.run(this.data(x), this.get(x.dict.get("Resources")) ?? res, pen, Array.isArray(m) ? mul(m.map((q) => Number(this.get(q))) as Matrix, ctm) : ctm, deep + 1);
           }
           break;
         }
@@ -774,6 +775,6 @@ export function pdfText(b: Buffer): PdfText {
     }
   });
   const any = texts.some((t) => t.trim());
-  const text = !any ? '' : texts.length === 1 ? texts[0] : texts.map((t, i) => `## Page ${i + 1}\n${t || '(no text on this page)'}`).join('\n\n');
+  const text = !any ? '' : texts.length === 1 ? texts[0] : texts.map((x, i) => `## Page ${i + 1}\n${x || t("(no text on this page)")}`).join('\n\n');
   return { text: text.trim(), pages: pages.length, locked: false, readable: pages.length > 0 };
 }

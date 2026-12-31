@@ -3,6 +3,7 @@ import { kindTag } from './brain.js';
 import { fmt, h, icon, PC } from './dom.js';
 import { items, refresh, variantsOf, watch } from './downloads.js';
 import { factRow } from './facts.js';
+import { t } from './i18n.js';
 
 export interface ExploreDeps {
   actions(model: string, variant: string): HTMLElement;
@@ -19,13 +20,13 @@ export const params = (n: number): string => (!n ? '' : n >= 1e12 ? `${fmt(n / 1
 const gb = (b: number): string => `${fmt(b / 1e9, b < 9.95e9 ? 1 : 0)} GB`;
 
 const PLACE: Record<Version['place'], [string, string]> = {
-  gpu: ['Graphics card', 'Fits in the graphics card completely'],
-  both: ['Graphics card + RAM', 'Part of it runs from normal memory'],
-  ram: ['RAM', 'Runs on the processor from normal memory'],
-  disk: ['SSD', 'Larger than the memory, so parts are read from the drive. Slow, but it runs.'],
+  gpu: [t("Graphics card"), t("Fits in the graphics card completely")],
+  both: [t("Graphics card + RAM"), t("Part of it runs from normal memory")],
+  ram: ['RAM', t("Runs on the processor from normal memory")],
+  disk: ['SSD', t("Larger than the memory, so parts are read from the drive. Slow, but it runs.")],
 };
 
-export const sharedTag = (): HTMLElement => h('span', { class: 'kind plain', title: 'Larger than the graphics card, so parts wait in normal memory. Slower.' }, icon('layers', 13), PLACE.both[0]);
+export const sharedTag = (): HTMLElement => h('span', { class: 'kind plain', title: t("Larger than the graphics card, so parts wait in normal memory. Slower.") }, icon('layers', 13), PLACE.both[0]);
 
 export const ssdTag = (): HTMLElement => h('span', { class: 'kind plain', title: PLACE.disk[1] }, icon('drive', 13), PLACE.disk[0]);
 
@@ -52,7 +53,7 @@ function backFor(img: HTMLImageElement): string {
 
 const faces = new Map<string, Promise<string | null>>();
 export function faceOf(maker: string, size = 34): HTMLElement {
-  if (!maker) return h('span', { class: 'mf own', style: { '--mf': `${size}px` } }, icon('box', Math.round(size * 0.5)));
+  if (!maker) return h('span', { class: t("mf own"), style: { '--mf': `${size}px` } }, icon('box', Math.round(size * 0.5)));
   const el = h('span', { class: 'mf', style: { '--mf': `${size}px` } }, (maker[0] ?? '?').toUpperCase());
   let p = faces.get(maker);
   if (!p) {
@@ -72,9 +73,9 @@ export function faceOf(maker: string, size = 34): HTMLElement {
   return el;
 }
 
-export const bitWord = (v: { bits: number }): string => (v.bits >= 32 ? 'Original' : v.bits === 16 ? 'Original' : `${v.bits}-bit`);
+export const bitWord = (v: { bits: number }): string => (v.bits >= 32 ? t("Original") : v.bits === 16 ? t("Original") : `${v.bits}-bit`);
 
-const mediaTag = (m: 'image' | 'video'): HTMLElement => h('span', { class: 'kind plain' }, icon(m === 'image' ? 'image' : 'film', 13), m === 'image' ? 'Image' : 'Video');
+const mediaTag = (m: 'image' | 'video'): HTMLElement => h('span', { class: 'kind plain' }, icon(m === 'image' ? 'image' : 'film', 13), m === 'image' ? t("Image") : t("Video"));
 export const sized = (name: string, n: number): string => {
   const m = /(?:^|[\s_-])(\d+(?:\.\d+)?)\s?B\b/i.exec(name);
   return m ? `${m[1]}B` : params(n);
@@ -92,7 +93,7 @@ export function createExplore(deps: ExploreDeps) {
   let timer: number | undefined;
   let shown = 20;
 
-  const input = h('input', { class: 'ex-input', type: 'text', spellcheck: 'false', placeholder: 'Search Hugging Face, or paste a link', 'aria-label': 'Search models' }) as HTMLInputElement;
+  const input = h('input', { class: 'ex-input', type: 'text', spellcheck: 'false', placeholder: t("Search Hugging Face, or paste a link"), 'aria-label': t("Search models") }) as HTMLInputElement;
   const clear = h('button', { class: 'ex-clear hidden', type: 'button', 'aria-label': 'Clear', onclick: () => { input.value = ''; type(); input.focus(); } }, icon('close', 14));
   const spin = h('span', { class: 'spinner-sm hidden' });
   const bar = h('label', { class: 'ex-bar' }, icon('search', 17), input, spin, clear);
@@ -132,7 +133,7 @@ export function createExplore(deps: ExploreDeps) {
     shown = 20;
     spin.classList.add('hidden');
     if (!r || 'error' in r) {
-      error = r?.error ?? 'The search did not work. Try again.';
+      error = r?.error ?? t("The search did not work. Try again.");
       hits = [];
     } else if ('open' in r) {
       hits = [];
@@ -152,7 +153,7 @@ export function createExplore(deps: ExploreDeps) {
     const box = h('div', { class: 'ex-detail' }, h('div', { class: 'ex-wait' }, h('span', { class: 'spinner-sm' }), `Checking how it runs on this ${PC}`));
     void window.lmx.openRepo(repo, media).then((r) => {
       if (!r || 'error' in r) {
-        box.replaceChildren(h('div', { class: 'ex-no' }, icon('alert', 15), r?.error ?? 'This model could not be checked. Try again.'));
+        box.replaceChildren(h('div', { class: 'ex-no' }, icon('alert', 15), r?.error ?? t("This model could not be checked. Try again.")));
         return;
       }
       box.replaceChildren(...body(r.info, r.versions, pick));
@@ -162,7 +163,7 @@ export function createExplore(deps: ExploreDeps) {
 
   function body(info: ModelInfo, versions: Version[], pick?: string): HTMLElement[] {
     const facts = info.media ? h('span', null) : h('div', { class: 'ex-facts' }, kindTag(info.moe), factRow({ params: sized(info.name, info.params), experts: info.moe ? `${info.used} of ${info.experts}` : undefined, context: info.context, thinks: info.thinks, sees: info.sees }));
-    if (!info.runs) return [facts, h('div', { class: 'ex-no' }, icon('alert', 15), info.why ?? 'This model does not run yet.')];
+    if (!info.runs) return [facts, h('div', { class: 'ex-no' }, icon('alert', 15), info.why ?? t("This model does not run yet."))];
     const want = pick ? versions.find((v) => v.quant === pick || v.quant.endsWith(pick)) : undefined;
     const room = deps.vram();
     const first = want ?? (info.media ? [...versions].reverse().find((v) => v.bits < 16 && v.bytes / 1e9 + 1.4 <= room) : versions.find((v) => v.best)) ?? versions[0];
@@ -175,7 +176,7 @@ export function createExplore(deps: ExploreDeps) {
         slot.replaceChildren(h('span', { class: 'spinner-sm' }));
         const r = await window.lmx.getModel(info.repo, v.id, info.media);
         if (!r.ok) {
-          deps.toast(r.error ?? 'The download could not start.');
+          deps.toast(r.error ?? t("The download could not start."));
           draw();
           return;
         }
@@ -199,7 +200,7 @@ export function createExplore(deps: ExploreDeps) {
       const tight = !!info.media && v.bytes / 1e9 + 1.4 > room;
       return h('div', { class: `ex-ver ${main ? 'main' : ''} ${v.place}` },
         h('div', { class: 'ex-ver-text' },
-          h('div', { class: 'ex-ver-name' }, h('b', null, bitWord(v)), h('span', null, v.quant), main ? h('span', { class: 'badge accent' }, want ? 'From your link' : `Best for this ${PC}`) : null),
+          h('div', { class: 'ex-ver-name' }, h('b', null, bitWord(v)), h('span', null, v.quant), main ? h('span', { class: 'badge accent' }, want ? t("From your link") : `Best for this ${PC}`) : null),
           h('div', { class: 'ex-ver-sub', title: extra ? `The ${gb(extra)} are shared by all ${info.media} models and downloaded once` : info.media ? '' : tip }, h('span', null, extra ? `${gb(v.bytes)} + ${gb(extra)} once` : gb(v.bytes)), ...(info.media ? (tight ? [h('span', { class: 'ex-dot' }), h('span', null, PLACE.both[0])] : []) : [h('span', { class: 'ex-dot' }), h('span', { class: 'ex-speed' }, `about ${speed(v)}`), h('span', { class: 'ex-dot' }), h('span', null, place)])),
         ),
         action(v, main),
@@ -212,7 +213,7 @@ export function createExplore(deps: ExploreDeps) {
           const on = more.classList.toggle('hidden') === false;
           if (on && !more.childElementCount) more.append(...rest.map((v) => cell(v, false)));
           btn!.setAttribute('aria-expanded', String(on));
-          btn!.querySelector('span')!.textContent = on ? 'Fewer versions' : `${rest.length} more ${rest.length === 1 ? 'version' : 'versions'}`;
+          btn!.querySelector('span')!.textContent = on ? t("Fewer versions") : `${rest.length} more ${rest.length === 1 ? 'version' : 'versions'}`;
         } }, h('span', null, `${rest.length} more ${rest.length === 1 ? 'version' : 'versions'}`), icon('chevron', 14))
       : null;
     return [facts, cell(first, true), ...(btn ? [btn, more] : [])];
@@ -237,8 +238,8 @@ export function createExplore(deps: ExploreDeps) {
     } },
       faceOf(f.maker),
       h('span', { class: 'ex-main' },
-        h('span', { class: 'ex-name' }, h('span', { class: 'ex-title' }, f.name), f.media ? mediaTag(f.media) : kindTag(f.moe), f.params ? h('span', { class: 'ex-size' }, sized(f.name, f.params)) : null, f.sees ? h('span', { class: 'ex-eye', 'data-tip': 'Understands pictures', 'aria-label': 'Understands pictures' }, icon('eye', 14)) : null, f.free ? h('span', { class: 'ex-free' }, 'Uncensored') : null, here ? h('span', { class: 'badge accent' }, 'Installed') : null),
-        h('span', { class: 'ex-sub' }, h('span', null, f.by), h('span', { class: 'ex-dot' }), h('span', { title: 'Downloads in the last 30 days' }, icon('download', 12), count(f.downloads)), f.likes ? h('span', { class: 'ex-dot' }) : null, f.likes ? h('span', null, `${count(f.likes)} likes`) : null),
+        h('span', { class: 'ex-name' }, h('span', { class: 'ex-title' }, f.name), f.media ? mediaTag(f.media) : kindTag(f.moe), f.params ? h('span', { class: 'ex-size' }, sized(f.name, f.params)) : null, f.sees ? h('span', { class: 'ex-eye', 'data-tip': t("Understands pictures"), 'aria-label': t("Understands pictures") }, icon('eye', 14)) : null, f.free ? h('span', { class: 'ex-free' }, t("Uncensored")) : null, here ? h('span', { class: 'badge accent' }, t("Installed")) : null),
+        h('span', { class: 'ex-sub' }, h('span', null, f.by), h('span', { class: 'ex-dot' }), h('span', { title: t("Downloads in the last 30 days") }, icon('download', 12), count(f.downloads)), f.likes ? h('span', { class: 'ex-dot' }) : null, f.likes ? h('span', null, `${count(f.likes)} likes`) : null),
       ),
       h('span', { class: 'ex-chev' }, icon('chevron', 16)),
     );
@@ -256,21 +257,21 @@ export function createExplore(deps: ExploreDeps) {
       return;
     }
     if (!hits && busy) {
-      list.replaceChildren(...Array.from({ length: 6 }, () => h('div', { class: 'card ex-item ghost' }, h('div', { class: 'ex-row' }, h('span', { class: 'mf' }), h('span', { class: 'ex-main' }, h('span', { class: 'gh a' }), h('span', { class: 'gh b' }))))));
+      list.replaceChildren(...Array.from({ length: 6 }, () => h('div', { class: 'card ex-item ghost' }, h('div', { class: 'ex-row' }, h('span', { class: 'mf' }), h('span', { class: 'ex-main' }, h('span', { class: t("gh a") }), h('span', { class: 'gh b' }))))));
       return;
     }
     if (error) {
-      list.replaceChildren(h('div', { class: 'ex-none' }, h('b', null, error), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => void go() }, icon('refresh', 14), 'Try again')));
+      list.replaceChildren(h('div', { class: 'ex-none' }, h('b', null, error), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => void go() }, icon('refresh', 14), t("Try again"))));
       return;
     }
     if (!hits?.length) {
-      list.replaceChildren(h('div', { class: 'ex-none' }, h('b', null, 'No model found'), h('span', null, 'Try a shorter word, like Qwen or Gemma.')));
+      list.replaceChildren(h('div', { class: 'ex-none' }, h('b', null, t("No model found")), h('span', null, t("Try a shorter word, like Qwen or Gemma."))));
       return;
     }
     list.replaceChildren(
       ...(note ? [h('div', { class: 'ex-note' }, note)] : []),
       ...hits.slice(0, shown).map(card),
-      ...(hits.length > shown ? [h('button', { class: 'ex-all wide', type: 'button', onclick: () => { shown += 20; drawList(); } }, h('span', null, 'Show more'), icon('chevron', 14))] : []),
+      ...(hits.length > shown ? [h('button', { class: 'ex-all wide', type: 'button', onclick: () => { shown += 20; drawList(); } }, h('span', null, t("Show more")), icon('chevron', 14))] : []),
     );
   }
 

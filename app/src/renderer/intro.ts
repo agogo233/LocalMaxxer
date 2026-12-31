@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 interface Dot {
   sx: number;
   sy: number;
@@ -16,7 +17,7 @@ const CELLS = 32;
 const CELL = 5;
 const MARK = CELLS * CELL;
 const GRAIN = 2;
-const NAME = 'LocalMaxxer';
+const NAME = t("LocalMaxxer");
 const JOIN = 2.35;
 const LEAVE = 3.9;
 const HIT = 4.42;

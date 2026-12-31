@@ -1,4 +1,5 @@
 import { request } from './api.js';
+import { t } from './i18n.js';
 
 export class Recorder {
   private ctx: AudioContext | null = null;
@@ -70,7 +71,7 @@ export function transcribe(pcm: Int16Array, variant: string, lang: string): Prom
 export async function microphones(): Promise<{ id: string; label: string }[]> {
   try {
     const all = await navigator.mediaDevices.enumerateDevices();
-    return all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications').map((d, i) => ({ id: d.deviceId || 'default', label: d.label || (d.deviceId === 'default' ? 'System default microphone' : `Microphone ${i + 1}`) }));
+    return all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications').map((d, i) => ({ id: d.deviceId || 'default', label: d.label || (d.deviceId === 'default' ? t("System default microphone") : `Microphone ${i + 1}`) }));
   } catch {
     return [];
   }

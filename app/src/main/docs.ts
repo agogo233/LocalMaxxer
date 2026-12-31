@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as zlib from 'zlib';
 import { pdfText } from './pdf.js';
+import { t } from './i18n';
 
 export interface DocResult {
   ok: boolean;
@@ -25,7 +26,7 @@ function readZip(buf: Buffer): Map<string, () => Buffer> {
       break;
     }
   }
-  if (eocd < 0) throw new Error('not a valid Office file (no zip directory)');
+  if (eocd < 0) throw new Error(t("not a valid Office file (no zip directory)"));
   const count = buf.readUInt16LE(eocd + 10);
   let p = buf.readUInt32LE(eocd + 16);
   for (let n = 0; n < count && p + 46 <= buf.length; n++) {
@@ -116,7 +117,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 function docxText(z: Map<string, () => Buffer>): string {
   const xml = z.get('word/document.xml')?.().toString('utf8');
-  if (!xml) throw new Error('this .docx has no document body');
+  if (!xml) throw new Error(t("this .docx has no document body"));
   const body = xml.replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (tbl) =>
     `<w:p><w:r><w:t>${esc(
       Array.from(tbl.matchAll(/<w:tr[\s>][\s\S]*?<\/w:tr>/g))
@@ -162,7 +163,7 @@ function xlsxText(z: Map<string, () => Buffer>): string {
     const t = /Target="([^"]+)"/.exec(r[0])?.[1];
     if (id && t) target.set(id, t.replace(/^\/?xl\//, ''));
   }
-  const sheets = Array.from(wb.matchAll(/<sheet\b[^>]*>/g)).map((s) => ({ name: unxml(/name="([^"]+)"/.exec(s[0])?.[1] ?? 'Sheet'), file: `xl/${target.get(/r:id="([^"]+)"/.exec(s[0])?.[1] ?? '') ?? ''}` }));
+  const sheets = Array.from(wb.matchAll(/<sheet\b[^>]*>/g)).map((s) => ({ name: unxml(/name="([^"]+)"/.exec(s[0])?.[1] ?? t("Sheet")), file: `xl/${target.get(/r:id="([^"]+)"/.exec(s[0])?.[1] ?? '') ?? ''}` }));
   const out: string[] = [];
   for (const s of sheets) {
     const xml = z.get(s.file)?.().toString('utf8');
@@ -246,9 +247,9 @@ function plain(b: Buffer): string | null {
 function readMany(pattern: string, offset = 1, limit = 1000, room = 40_000): DocResult {
   const dir = path.dirname(pattern);
   const like = new RegExp(`^${path.basename(pattern).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`, 'i');
-  if (dir.includes('*') || !fs.existsSync(dir)) return { ok: false, text: `The folder ${dir} does not exist. A pattern works only for the file name, for example folder/*.txt.`, title: 'Folder not found' };
+  if (dir.includes('*') || !fs.existsSync(dir)) return { ok: false, text: `The folder ${dir} does not exist. A pattern works only for the file name, for example folder/*.txt.`, title: t("Folder not found") };
   const names = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && like.test(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  if (!names.length) return { ok: false, text: `No file in ${dir} matches ${path.basename(pattern)}.`, title: 'No matching files' };
+  if (!names.length) return { ok: false, text: `No file in ${dir} matches ${path.basename(pattern)}.`, title: t("No matching files") };
   const out: string[] = [];
   let size = 0;
   let i = Math.max(0, offset - 1);
@@ -260,9 +261,9 @@ function readMany(pattern: string, offset = 1, limit = 1000, room = 40_000): Doc
       if (/\.(docx|xlsx|xlsm|pptx|odt|pdf)$/i.test(names[i])) {
         const r = readDoc(file, undefined, undefined, room);
         text = r.ok ? r.text : `(${r.text})`;
-      } else text = plain(fs.readFileSync(file)) ?? '(not a text file)';
+      } else text = plain(fs.readFileSync(file)) ?? t("(not a text file)");
     } catch {
-      text = '(damaged: this file cannot be opened)';
+      text = t("(damaged: this file cannot be opened)");
     }
     text = text.trim() || '(empty)';
     const most = Math.max(1500, Math.floor(room / 6));
@@ -286,8 +287,8 @@ export function readDoc(file: string, offset?: number, limit?: number, room?: nu
   if (ext === '.pdf') {
     const p = pdfText(buf);
     text = p.text;
-    if (p.locked) return { ok: false, text: 'This PDF is locked with a password, so it cannot be read without it.', title: `${name} is locked` };
-    if (!p.readable) return { ok: false, text: 'This file is damaged: it has no readable PDF pages in it.', title: `${name} is damaged` };
+    if (p.locked) return { ok: false, text: t("This PDF is locked with a password, so it cannot be read without it."), title: `${name} is locked` };
+    if (!p.readable) return { ok: false, text: t("This file is damaged: it has no readable PDF pages in it."), title: `${name} is damaged` };
     if (!text) return { ok: false, text: `This PDF has ${p.pages} page${p.pages === 1 ? '' : 's'} but no text in it. Its pages are most likely pictures, for example a scan.`, title: `No text in ${name}` };
   } else {
     const z = readZip(buf);
@@ -360,9 +361,9 @@ function buildDocx(md: string): Buffer {
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
   const heading = (n: number, size: number) => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/></w:rPr></w:style>`;
   return writeZip([
-    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
-    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
-    ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['[Content_Types].xml', "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/></Types>"],
+    ['_rels/.rels', "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>"],
+    ['word/_rels/document.xml.rels', "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>"],
     ['word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${heading(1, 36)}${heading(2, 30)}${heading(3, 26)}<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/></w:style></w:styles>`],
     ['word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`],
   ]);
@@ -419,10 +420,10 @@ function buildXlsx(csv: string): Buffer {
     .join('');
   const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
   return writeZip([
-    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
-    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['[Content_Types].xml', "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>"],
+    ['_rels/.rels', "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"],
     ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${S} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/_rels/workbook.xml.rels', "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>"],
     ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${S}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
     ['xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${S}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${sheet}</sheetData></worksheet>`],
   ]);
@@ -466,5 +467,5 @@ export async function writeDoc(file: string, content: string): Promise<DocResult
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, buf);
   const lines = content.split('\n').length;
-  return { ok: true, text: content.slice(0, UI_MAX), model: `${existed ? 'Overwrote' : 'Created'} ${file} (${(buf.length / 1024).toFixed(0)} KB).`, title: `${existed ? 'Rewrote' : 'Created'} ${name}`, path: file, added: lines, removed: 0 };
+  return { ok: true, text: content.slice(0, UI_MAX), model: `${existed ? t("Overwrote") : t("Created")} ${file} (${(buf.length / 1024).toFixed(0)} KB).`, title: `${existed ? t("Rewrote") : t("Created")} ${name}`, path: file, added: lines, removed: 0 };
 }

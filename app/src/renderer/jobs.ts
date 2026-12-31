@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 export type ScheduleKind = 'manual' | 'once' | 'interval' | 'daily' | 'monthly' | 'loop' | 'cron';
 
 export interface Schedule {
@@ -14,9 +15,9 @@ export interface Schedule {
 }
 
 export const VIDEO_FORMATS: { id: string; ratio: string; ic: string; tip: string; note: string }[] = [
-  { id: 'tiktok', ratio: '9:16', ic: 'tall', tip: 'Vertical, 1080×1920', note: 'vertical 1080x1920 for TikTok, Shorts and Reels' },
-  { id: 'youtube', ratio: '16:9', ic: 'wide', tip: 'Wide, 1920×1080', note: 'horizontal 1920x1080 for YouTube and presentations' },
-  { id: 'square', ratio: '1:1', ic: 'square', tip: 'Square, 1080×1080', note: 'square 1080x1080 for feeds' },
+  { id: 'tiktok', ratio: '9:16', ic: 'tall', tip: t("Vertical, 1080×1920"), note: t("vertical 1080x1920 for TikTok, Shorts and Reels") },
+  { id: 'youtube', ratio: '16:9', ic: 'wide', tip: t("Wide, 1920×1080"), note: t("horizontal 1920x1080 for YouTube and presentations") },
+  { id: 'square', ratio: '1:1', ic: 'square', tip: t("Square, 1080×1080"), note: t("square 1080x1080 for feeds") },
 ];
 
 export interface Job {
@@ -45,11 +46,11 @@ export interface Job {
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES = [t("Sun"), t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat")];
 const CATCH_UP = 6 * HOUR;
 
 export function newJob(id: string, folder: string | null, perm: 'bypass' | 'ask'): Job {
-  return { id, name: 'New job', prompt: '', folder: folder ?? undefined, thinking: false, perm, enabled: true, schedule: { kind: 'daily', times: ['07:00'], days: [] }, created: Date.now(), count: 0, runs: [] };
+  return { id, name: t("New job"), prompt: '', folder: folder ?? undefined, thinking: false, perm, enabled: true, schedule: { kind: 'daily', times: ['07:00'], days: [] }, created: Date.now(), count: 0, runs: [] };
 }
 
 function hm(t: string): [number, number] {
@@ -195,18 +196,18 @@ export const clock = (t: string): string => {
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
 export function describe(s: Schedule): string {
-  if (s.kind === 'manual') return 'Instantly';
+  if (s.kind === 'manual') return t("Instantly");
   const times = (s.times?.length ? s.times : ['07:00']).map(clock).join(', ');
-  if (s.kind === 'once') return s.at ? `Once, ${new Date(s.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Once (pick a time)';
+  if (s.kind === 'once') return s.at ? `Once, ${new Date(s.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : t("Once (pick a time)");
   if (s.kind === 'interval') return `Every ${s.every ?? 1} ${(s.unit ?? 'minutes').replace(/s$/, (s.every ?? 1) === 1 ? '' : 's')}${s.maxRuns ? ` · ${s.maxRuns} times` : ''}`;
   if (s.kind === 'daily') {
     const d = [...(s.days ?? [])].sort();
-    const which = !d.length || d.length === 7 ? 'Every day' : d.join() === '1,2,3,4,5' ? 'Weekdays' : d.join() === '0,6' ? 'Weekends' : d.map((x) => DAY_NAMES[x]).join(', ');
+    const which = !d.length || d.length === 7 ? t("Every day") : d.join() === '1,2,3,4,5' ? t("Weekdays") : d.join() === '0,6' ? t("Weekends") : d.map((x) => DAY_NAMES[x]).join(', ');
     return `${which} at ${times}`;
   }
   if (s.kind === 'monthly') return `Monthly on the ${(s.dom ?? 1) >= 31 ? 'last day' : ordinal(s.dom ?? 1)} at ${clock(s.times?.[0] ?? '09:00')}`;
-  if (s.kind === 'loop') return `Loop${s.pause ? ` · ${s.pause} min pause` : ' · back to back'}${s.maxRuns ? ` · ${s.maxRuns} runs` : ''}`;
-  return parseCron(s.cron ?? '') ? `Cron ${s.cron}` : 'Cron (invalid)';
+  if (s.kind === 'loop') return `Loop${s.pause ? ` · ${s.pause} min pause` : t(" · back to back")}${s.maxRuns ? ` · ${s.maxRuns} runs` : ''}`;
+  return parseCron(s.cron ?? '') ? `Cron ${s.cron}` : t("Cron (invalid)");
 }
 
 export function whenText(t: number | null, now = Date.now()): string {

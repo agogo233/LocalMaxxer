@@ -1,4 +1,5 @@
 import { h, icon } from './dom.js';
+import { t } from './i18n.js';
 
 export interface Choice {
   value: string;
@@ -48,7 +49,7 @@ export function select(choices: Choice[], value: string, onChange: (v: string) =
         },
           ch.pic ? ch.pic() : null,
           h('span', { class: 'sel-text' }, h('span', { class: 'sel-name' }, ch.label, ch.tag ? h('span', { class: 'sel-tag' }, ch.tag) : null), ch.sub ? h('span', { class: 'sel-sub' }, ch.sub) : null),
-          ch.sees ? h('span', { class: 'sel-eye', 'data-tip': 'Understands pictures', 'aria-label': 'Understands pictures' }, icon('eye', 15)) : null,
+          ch.sees ? h('span', { class: 'sel-eye', 'data-tip': t("Understands pictures"), 'aria-label': t("Understands pictures") }, icon('eye', 15)) : null,
           h('span', { class: 'sel-check' }, ch.value === cur ? icon('check', 14) : null),
         ),
       ),

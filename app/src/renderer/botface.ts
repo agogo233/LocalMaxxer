@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 export interface Look {
   color: number;
 }
@@ -7,7 +8,7 @@ import { bot3d, cycle3d } from './figure3d.js';
 
 export type Mood = 'idle' | 'plan' | 'soon' | 'work' | 'sleep' | 'done' | 'bad' | 'ask';
 
-export const COLORS: [string, string][] = [['Plain', 'currentColor'], ['Orange', '#ff6a14'], ['Yellow', '#f7b500'], ['Green', '#3fae49'], ['Teal', '#12a89a'], ['Blue', '#2f7df6'], ['Purple', '#7c5cff'], ['Pink', '#f0629d']];
+export const COLORS: [string, string][] = [[t("Plain"), 'currentColor'], [t("Orange"), '#ff6a14'], [t("Yellow"), '#f7b500'], [t("Green"), '#3fae49'], [t("Teal"), '#12a89a'], [t("Blue"), '#2f7df6'], [t("Purple"), '#7c5cff'], [t("Pink"), '#f0629d']];
 export const PLAIN: Look = { color: 0 };
 
 export function asLook(v: unknown): Look {
@@ -33,12 +34,12 @@ function shape(body: string, eyes: string): SVGElement[] {
   return [
     s('circle', { class: 'bf-ring', cx: 12, cy: 13.4, r: 10.9, stroke: ORANGE, ...LINE, 'stroke-width': 1.7, 'stroke-dasharray': '24 44.5' }),
     s('g', { class: 'bf-all' },
-      s('path', { class: 'bf-tip', d: 'M12 5.8V3.4', stroke: body, ...LINE }),
+      s('path', { class: 'bf-tip', d: "M12 5.8V3.4", stroke: body, ...LINE }),
       s('circle', { cx: 12, cy: 13.4, r: 8.5, fill: body }),
-      s('path', { class: 'bf-eyes', d: 'M9.4 12.2v2.4M14.6 12.2v2.4', stroke: eyes, ...LINE, 'stroke-width': 2 }),
+      s('path', { class: 'bf-eyes', d: "M9.4 12.2v2.4M14.6 12.2v2.4", stroke: eyes, ...LINE, 'stroke-width': 2 }),
       s('circle', { class: 'bf-wave', cx: 12, cy: 2.8, r: 1.9, stroke: ORANGE, fill: 'none', 'stroke-width': 1 }),
       s('circle', { class: 'bf-dot', cx: 12, cy: 2.8, r: 1.9, fill: ORANGE })),
-    s('path', { class: 'bf-z', d: 'M18.2 2.6h3.2l-3.2 3.8h3.2', stroke: 'var(--muted)', ...LINE, 'stroke-width': 1.4 }),
+    s('path', { class: 'bf-z', d: "M18.2 2.6h3.2l-3.2 3.8h3.2", stroke: 'var(--muted)', ...LINE, 'stroke-width': 1.4 }),
   ];
 }
 
@@ -95,7 +96,7 @@ export function botAvatar(look: Look, mood: Mood | (() => Mood), px: number, cls
 }
 
 export function botMark(size: number): SVGElement {
-  return s('svg', { viewBox: '2 2.2 20 20', width: size, height: size, class: 'bot-mark', role: 'img', 'aria-label': 'MaxxBot' }, ...shape('#ee6a1f', '#141413'));
+  return s('svg', { viewBox: '2 2.2 20 20', width: size, height: size, class: 'bot-mark', role: 'img', 'aria-label': t("MaxxBot") }, ...shape('#ee6a1f', '#141413'));
 }
 
 const TURN = Math.PI * 2;
@@ -121,7 +122,7 @@ export function cycleMark(size: number, looks: Look[] = [], mood: Mood | (() => 
       s('circle', { cx: x.toFixed(2), cy: y.toFixed(2), r: head, fill: body }),
       s('path', { class: 'cy-eyes', d: `M${(x - 1.2).toFixed(2)} ${(y - 0.6).toFixed(2)}v1.2M${(x + 1.2).toFixed(2)} ${(y - 0.6).toFixed(2)}v1.2`, stroke: eyes, ...LINE, 'stroke-width': 1.1 })));
   }
-  kids.push(s('path', { class: 'bf-z', d: 'M18.6 1.4h3l-3 3.6h3', stroke: 'var(--muted)', ...LINE, 'stroke-width': 1.4 }));
+  kids.push(s('path', { class: 'bf-z', d: "M18.6 1.4h3l-3 3.6h3", stroke: 'var(--muted)', ...LINE, 'stroke-width': 1.4 }));
   const el = s('svg', { viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true' }, ...kids);
   const paint = (m: Mood) => el.setAttribute('class', `cy ${m} ${asleep(m) ? 'rest' : ''}`.trim());
   if (typeof mood === 'function') follow(el, mood, paint);

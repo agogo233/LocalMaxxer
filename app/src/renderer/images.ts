@@ -1,6 +1,7 @@
 import { append, h, icon, logo, PC } from './dom.js';
 import { running, variantsOf, watch } from './downloads.js';
 import { select } from './select.js';
+import { t } from './i18n.js';
 
 export const IMAGE_MODEL = 'qwen-image-2.1-turbo';
 export const IMAGE_HOMES = [IMAGE_MODEL, 'pictures'];
@@ -69,7 +70,7 @@ const sentence = (s: string): string => {
 export function mergePrompt(thread: ImageItem[], ask: string): string {
   if (!thread.length) return ask.trim();
   const base = thread[0].prompt;
-  const edits = [...thread.slice(1).filter((x) => x.ask && x.ask !== 'Another take').map((x) => x.ask as string), ask];
+  const edits = [...thread.slice(1).filter((x) => x.ask && x.ask !== t("Another take")).map((x) => x.ask as string), ask];
   const seen = new Set<string>();
   const keep = edits.filter((e) => {
     const k = e.trim().toLowerCase();
@@ -81,10 +82,10 @@ export function mergePrompt(thread: ImageItem[], ask: string): string {
 }
 
 export const SIZES: { id: string; label: string; w: number; h: number; ic: string }[] = [
-  { id: 'square', label: 'Square', w: 1024, h: 1024, ic: 'M5 5h14v14H5z' },
-  { id: 'wide', label: 'Wide', w: 1344, h: 768, ic: 'M3 7h18v10H3z' },
-  { id: 'tall', label: 'Tall', w: 768, h: 1344, ic: 'M7 3h10v18H7z' },
-  { id: 'quick', label: 'Quick', w: 768, h: 768, ic: 'M7 7h10v10H7z' },
+  { id: 'square', label: t("Square"), w: 1024, h: 1024, ic: "M5 5h14v14H5z" },
+  { id: 'wide', label: t("Wide"), w: 1344, h: 768, ic: "M3 7h18v10H3z" },
+  { id: 'tall', label: t("Tall"), w: 768, h: 1344, ic: "M7 3h10v18H7z" },
+  { id: 'quick', label: t("Quick"), w: 768, h: 768, ic: "M7 7h10v10H7z" },
 ];
 
 const OURS: Record<string, { bits: string; vram: number }> = {
@@ -104,14 +105,14 @@ export interface ImageKind {
 export const imageNeeds = (bytes: number): number => Math.ceil(bytes / 1e9 + 1.4);
 
 export function imageKind(v: string): ImageKind | null {
-  if (OURS[v]) return { name: 'Qwen-Image 2.1', ...OURS[v], maker: 'Qwen', few: true };
+  if (OURS[v]) return { name: t("Qwen-Image 2.1"), ...OURS[v], maker: t("Qwen"), few: true };
   const s = states().find((x) => x.variant === v && x.info);
   const bits = /Q(\d)/i.exec(s?.label ?? '')?.[1];
   return s?.info ? { name: s.info.name, bits: bits ? `${bits}-bit` : s.label, vram: imageNeeds(s.total), maker: s.info.maker, few: s.info.few !== false } : null;
 }
 
 export const imageVariants = (): string[] => [...Object.keys(OURS), ...states().filter((s) => s.info).map((s) => s.variant)];
-export const imageName = (): string => imageKind(chosenImage())?.name ?? 'Qwen-Image 2.1';
+export const imageName = (): string => imageKind(chosenImage())?.name ?? t("Qwen-Image 2.1");
 
 export function imageParts(variant: string) {
   return variantsOf(imageHome(variant)).filter((s) => SIDES.includes(s.variant) || s.variant === variant);
@@ -145,10 +146,10 @@ export function imageSize(v: string): number {
 
 export const imageReady = (): boolean => imageDone(chosenImage());
 
-const STAGE: Record<string, string> = { text: 'Reading your prompt', load: 'Loading the image model', denoise: 'Drawing', decode: 'Finishing the picture' };
+const STAGE: Record<string, string> = { text: t("Reading your prompt"), load: t("Loading the image model"), denoise: t("Drawing"), decode: t("Finishing the picture") };
 
 export function stageText(r: ImageRun): string {
-  const base = STAGE[r.stage] ?? 'Starting';
+  const base = STAGE[r.stage] ?? t("Starting");
   return r.stage === 'denoise' || r.stage === 'load' ? `${base} · ${Math.round(r.progress * 100)}%` : base;
 }
 
@@ -178,7 +179,7 @@ export function modelPick(host: HTMLElement, have: { id: string; kind: { name: s
   if (host.dataset.sig === sig) return;
   host.dataset.sig = sig;
   host.replaceChildren(...(have.length
-    ? [select([...have.map((x) => ({ value: x.id, label: x.kind.name, sub: x.kind.bits })), { value: '+', label: 'More models' }], now, (v) => {
+    ? [select([...have.map((x) => ({ value: x.id, label: x.kind.name, sub: x.kind.bits })), { value: '+', label: t("More models") }], now, (v) => {
         if (v !== '+') return pick(v);
         host.dataset.sig = '';
         choose();
@@ -187,12 +188,12 @@ export function modelPick(host: HTMLElement, have: { id: string; kind: { name: s
 }
 
 export function noModel(kind: 'image' | 'video', choose: () => void): HTMLElement {
-  return h('div', { class: 'iv-none' }, h('p', { class: 'sub' }, `You need ${kind === 'image' ? 'an image' : 'a video'} model for this.`), h('button', { class: 'btn btn-primary', type: 'button', onclick: choose }, `Choose ${kind === 'image' ? 'an image' : 'a video'} model`));
+  return h('div', { class: 'iv-none' }, h('p', { class: 'sub' }, `You need ${kind === 'image' ? t("an image") : t("a video")} model for this.`), h('button', { class: 'btn btn-primary', type: 'button', onclick: choose }, `Choose ${kind === 'image' ? t("an image") : t("a video")} model`));
 }
 
 export function createImageView(deps: ImageDeps) {
   let size = localStorage.getItem('lmx.imageSize') ?? 'square';
-  const input = h('textarea', { class: 'composer-input iv-input', rows: 2, spellcheck: 'true', placeholder: 'Describe the picture: subject, style, light, colors' }) as HTMLTextAreaElement;
+  const input = h('textarea', { class: 'composer-input iv-input', rows: 2, spellcheck: 'true', placeholder: t("Describe the picture: subject, style, light, colors") }) as HTMLTextAreaElement;
   const sizeRow = h('div', { class: 'iv-sizes' });
   const goBtn = h('button', { class: 'btn btn-primary iv-go', type: 'button' }) as HTMLButtonElement;
   const pickEl = h('div', { class: 'iv-pick' });
@@ -241,9 +242,9 @@ export function createImageView(deps: ImageDeps) {
       const opt = (m: Follow, label: string, tip: string, ic: string) =>
         h('button', { class: `iv-size ${followMode === m ? 'on' : ''}`, type: 'button', title: tip, disabled: !!run, onclick: () => { followMode = m; localStorage.setItem('lmx.imageFollow', m); renderControls(); } }, icon(ic, 14), h('span', null, label));
       sizeRow.replaceChildren(
-        opt('change', 'Change it', 'Redraws the picture with your change, keeping the same start so it stays close', 'edit'),
-        opt('tweak', 'Small tweak', 'Keeps the picture almost exactly and only adjusts details. Faster, but it cannot change the style', 'settings'),
-        opt('fresh', 'New take', 'Draws the updated description again from a new random start', 'retry'),
+        opt('change', t("Change it"), t("Redraws the picture with your change, keeping the same start so it stays close"), 'edit'),
+        opt('tweak', t("Small tweak"), t("Keeps the picture almost exactly and only adjusts details. Faster, but it cannot change the style"), 'settings'),
+        opt('fresh', t("New take"), t("Draws the updated description again from a new random start"), 'retry'),
       );
     } else {
       sizeRow.replaceChildren(
@@ -252,12 +253,12 @@ export function createImageView(deps: ImageDeps) {
         ),
       );
     }
-    input.placeholder = inThread ? 'Describe a change, like “make the background cartoon style too”' : 'Describe the picture: subject, style, light, colors';
-    goBtn.replaceChildren(...(run ? [icon('stop', 18)] : inThread ? [icon('send', 14), h('span', null, followMode === 'fresh' ? 'Draw again' : 'Change it')] : [icon('image', 14), h('span', null, 'Make image')]));
+    input.placeholder = inThread ? t("Describe a change, like “make the background cartoon style too”") : t("Describe the picture: subject, style, light, colors");
+    goBtn.replaceChildren(...(run ? [icon('stop', 18)] : inThread ? [icon('send', 14), h('span', null, followMode === 'fresh' ? t("Draw again") : t("Change it"))] : [icon('image', 14), h('span', null, t("Make image"))]));
     goBtn.className = run ? 'send-btn busy' : 'btn btn-primary iv-go';
     if (run) {
-      goBtn.dataset.tip = 'Stop';
-      goBtn.setAttribute('aria-label', 'Stop');
+      goBtn.dataset.tip = t("Stop");
+      goBtn.setAttribute('aria-label', t("Stop"));
     } else {
       delete goBtn.dataset.tip;
       goBtn.removeAttribute('aria-label');
@@ -287,7 +288,7 @@ export function createImageView(deps: ImageDeps) {
       const frac = total ? done / total : 0;
       const gbs = (n: number) => `${(n / 1e9).toFixed(1)} GB`;
       const left = speed > 0 ? Math.max(0, (total - done) / speed) : 0;
-      const mins = left >= 60 ? `about ${Math.ceil(left / 60)} min left` : left > 0 ? 'less than a minute left' : '';
+      const mins = left >= 60 ? `about ${Math.ceil(left / 60)} min left` : left > 0 ? t("less than a minute left") : '';
       const next = `${v}|${live}|${err}|${started}|${Math.round(frac * 400)}|${Math.round(speed / 1e5)}`;
       if (next === sig) return;
       sig = next;
@@ -297,14 +298,14 @@ export function createImageView(deps: ImageDeps) {
       card.replaceChildren();
       append(card, [
         h('div', { class: 'iv-dl-ic' }, icon('image', 22)),
-        h('div', { class: 'dl-title' }, live ? 'Downloading the image model' : started && !err ? 'Download paused' : 'Download the image model to start'),
+        h('div', { class: 'dl-title' }, live ? t("Downloading the image model") : started && !err ? t("Download paused") : t("Download the image model to start")),
         h('div', { class: 'dl-sub' }, `${imageName()}, ${imageKind(v)?.bits ?? ''}, ${gbs(total)}. Saved on this ${PC}.`),
         (started && !full) || live ? h('div', { class: 'iv-dl-bar' }, h('div', { class: 'iv-dl-fill', style: { width: `${(frac * 100).toFixed(1)}%` } })) : null,
         started || live ? h('div', { class: 'iv-dl-meta' }, [`${gbs(done)} of ${gbs(total)}`, live && speed > 0 ? `${(speed / 1e6).toFixed(1)} MB/s` : '', live ? mins : ''].filter(Boolean).join(' · ')) : null,
         err ? h('div', { class: 'iv-dl-err' }, err) : null,
         live
           ? h('button', { class: 'btn btn-ghost iv-dl-btn', type: 'button', onclick: pause }, icon('pause', 15), 'Pause')
-          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startImageDownload(v) }, icon(err ? 'retry' : 'download', 15), err ? 'Try again' : started ? 'Resume download' : `Download · ${gbs(total)}`),
+          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startImageDownload(v) }, icon(err ? 'retry' : 'download', 15), err ? t("Try again") : started ? t("Resume download") : `Download · ${gbs(total)}`),
       ]);
     });
     return card;
@@ -316,7 +317,7 @@ export function createImageView(deps: ImageDeps) {
 
   function picture(item: ImageItem): HTMLElement {
     const img = h('img', { class: 'iv-img', alt: item.prompt }) as HTMLImageElement;
-    const frame = h('div', { class: 'iv-frame', style: { 'aspect-ratio': `${item.width} / ${item.height}` }, title: 'Open full size' }, img);
+    const frame = h('div', { class: 'iv-frame', style: { 'aspect-ratio': `${item.width} / ${item.height}` }, title: t("Open full size") }, img);
     let result: HTMLElement | null = null;
     const gone = () => result?.remove();
     img.addEventListener('error', gone);
@@ -325,11 +326,11 @@ export function createImageView(deps: ImageDeps) {
     return (result = h('div', { class: 'iv-result' },
       frame,
       h('div', { class: 'iv-meta' },
-        h('div', { class: 'iv-sub' }, [item.edit ? 'Changed from the picture above' : '', `${item.width}×${item.height}`].filter(Boolean).join(' · ')),
+        h('div', { class: 'iv-sub' }, [item.edit ? t("Changed from the picture above") : '', `${item.width}×${item.height}`].filter(Boolean).join(' · ')),
         h('div', { class: 'iv-acts' },
-          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.copy(item.path) }, icon('copy', 14), h('span', null, 'Copy')),
-          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.showItem(item.path) }, icon('folder', 14), h('span', null, 'Show in folder')),
-          h('button', { class: 'copy-btn', type: 'button', title: 'Draw this description again with a new random start', disabled: !!deps.running(), onclick: () => deps.again(item) }, icon('retry', 14), h('span', null, 'Another take')),
+          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.copy(item.path) }, icon('copy', 14), h('span', null, t("Copy"))),
+          h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.showItem(item.path) }, icon('folder', 14), h('span', null, t("Show in folder"))),
+          h('button', { class: 'copy-btn', type: 'button', title: t("Draw this description again with a new random start"), disabled: !!deps.running(), onclick: () => deps.again(item) }, icon('retry', 14), h('span', null, t("Another take"))),
         ),
       ),
     ));
@@ -368,7 +369,7 @@ export function createImageView(deps: ImageDeps) {
           h('div', { class: 'iv-edge' }, edge),
         ),
         h('div', { class: 'iv-meta' },
-          h('div', { class: 'iv-sub' }, [r.edit ? 'Changing the picture above' : '', `${r.width}×${r.height}`].filter(Boolean).join(' · ')),
+          h('div', { class: 'iv-sub' }, [r.edit ? t("Changing the picture above") : '', `${r.width}×${r.height}`].filter(Boolean).join(' · ')),
         ),
       );
       wait = { id: r.id, root, arc, pct, stage: st, time, edge };
@@ -378,7 +379,7 @@ export function createImageView(deps: ImageDeps) {
     const left = p > 0.22 ? (secs * (1 - p)) / p : null;
     wait.arc.setAttribute('stroke-dasharray', `${(Math.max(0.01, p) * RING).toFixed(1)} ${RING.toFixed(1)}`);
     wait.pct.textContent = `${Math.round(p * 100)}%`;
-    wait.stage.textContent = STAGE[r.stage] ?? 'Starting';
+    wait.stage.textContent = STAGE[r.stage] ?? t("Starting");
     wait.time.textContent = left !== null ? `${clock(secs)} so far · about ${clock(Math.max(1, left))} left` : `${clock(secs)} so far`;
     wait.edge.style.setProperty('width', `${(p * 100).toFixed(1)}%`);
     return wait.root;
@@ -391,7 +392,7 @@ export function createImageView(deps: ImageDeps) {
       wait = null;
       stage.dataset.key = '';
       stage.classList.remove('thread');
-      stage.replaceChildren(h('div', { class: 'iv-empty' }, logo(48), h('h1', { class: 'greet' }, 'What should we draw?'), imageParts(chosenImage()).some((p) => p.variant === chosenImage() && (p.done > 0 || running(p))) ? downloadCard() : noModel('image', deps.choose)));
+      stage.replaceChildren(h('div', { class: 'iv-empty' }, logo(48), h('h1', { class: 'greet' }, t("What should we draw?")), imageParts(chosenImage()).some((p) => p.variant === chosenImage() && (p.done > 0 || running(p))) ? downloadCard() : noModel('image', deps.choose)));
       return;
     }
     const run = deps.running();
@@ -405,8 +406,8 @@ export function createImageView(deps: ImageDeps) {
       stage.replaceChildren(
         h('div', { class: 'iv-empty' },
           logo(48),
-          h('h1', { class: 'greet' }, 'What should we draw?'),
-          h('p', { class: 'sub' }, deps.chatBusy() ? 'The chat is busy. Images start when it is free.' : run ? 'Another picture is being made. You can describe the next one.' : `${imageName()} running privately on your ${PC}`),
+          h('h1', { class: 'greet' }, t("What should we draw?")),
+          h('p', { class: 'sub' }, deps.chatBusy() ? t("The chat is busy. Images start when it is free.") : run ? t("Another picture is being made. You can describe the next one.") : `${imageName()} running privately on your ${PC}`),
         ),
       );
       return;

@@ -1,6 +1,7 @@
 import { DlState, ModelRec, on } from './api.js';
 import { fmt, h, icon } from './dom.js';
 import { plainName } from './facts.js';
+import { t } from './i18n.js';
 
 let all: DlState[] = [];
 export const items = (): DlState[] => all;
@@ -110,7 +111,7 @@ const size = (b: number) => (b >= 1e9 ? gb(b) : `${fmt(b / 1e6)} MB`);
 function eta(s: DlState): string {
   if (s.speed <= 0) return '';
   const secs = (s.total - s.done) / s.speed;
-  if (secs < 90) return 'less than 2 min left';
+  if (secs < 90) return t("less than 2 min left");
   const mins = Math.round(secs / 60);
   if (mins < 60) return `about ${mins} min left`;
   return `about ${Math.floor(mins / 60)} h ${mins % 60} min left`;
@@ -124,17 +125,17 @@ export function downloadLine(s: DlState): string {
       if (s.wait) return `${size(s.done)} of ${size(s.total)} · ${s.wait}…`;
       return [`${size(s.done)} of ${size(s.total)}`, s.speed > 0 ? `${fmt(s.speed / 1e6)} MB/s` : 'starting…', eta(s)].filter(Boolean).join(' · ');
     case 'checking':
-      return s.done > 0 ? `Checking the files on your drive… ${size(s.done)} of ${size(s.total)}` : 'Getting ready…';
+      return s.done > 0 ? `Checking the files on your drive… ${size(s.done)} of ${size(s.total)}` : t("Getting ready…");
     case 'verifying':
-      return s.wait ? `${s.wait}…` : 'Verifying the file…';
+      return s.wait ? `${s.wait}…` : t("Verifying the file…");
     case 'preparing':
-      return 'Getting the model ready. This takes a few minutes, once…';
+      return t("Getting the model ready. This takes a few minutes, once…");
     case 'paused':
       return `Paused at ${size(s.done)} of ${size(s.total)}`;
     case 'done':
       return `Downloaded · ${size(s.total)}`;
     case 'error':
-      return s.error ?? 'Download failed';
+      return s.error ?? t("Download failed");
   }
 }
 
@@ -145,7 +146,7 @@ export function downloadPanel(model: string | null, opts: { removable?: boolean;
   const render = () => {
     const s = opts.variant ? all.find((x) => x.model === model && x.variant === opts.variant) ?? null : forModel(model, opts.prefer);
     if (!s) {
-      el.replaceChildren(h('div', { class: 'dl-line muted' }, 'This model is not available for download yet.'));
+      el.replaceChildren(h('div', { class: 'dl-line muted' }, t("This model is not available for download yet.")));
       return;
     }
     const pct = s.total > 0 ? Math.min(100, (100 * s.done) / s.total) : 0;
@@ -155,8 +156,8 @@ export function downloadPanel(model: string | null, opts: { removable?: boolean;
     let button: HTMLElement | null = null;
     if (s.status === 'missing') button = h('button', { class: 'btn btn-primary btn-sm', onclick: () => act('start') }, icon('download', 15), 'Download');
     else if (active) button = h('button', { class: 'btn btn-ghost btn-sm', onclick: () => act('pause') }, 'Pause');
-    else if (s.status === 'paused') button = h('button', { class: 'btn btn-primary btn-sm', onclick: () => act('start') }, 'Resume');
-    else if (s.status === 'error') button = h('button', { class: 'btn btn-primary btn-sm', onclick: () => act('start') }, 'Try again');
+    else if (s.status === 'paused') button = h('button', { class: 'btn btn-primary btn-sm', onclick: () => act('start') }, t("Resume"));
+    else if (s.status === 'error') button = h('button', { class: 'btn btn-primary btn-sm', onclick: () => act('start') }, t("Try again"));
     else if (s.status === 'done' && opts.removable)
       button = h('button', {
         class: `link-btn ${confirmRemove ? 'danger' : ''}`,
@@ -174,14 +175,14 @@ export function downloadPanel(model: string | null, opts: { removable?: boolean;
           }, 3000);
           render();
         },
-      }, icon('trash', 13), confirmRemove ? 'Click again to delete' : 'Delete files');
+      }, icon('trash', 13), confirmRemove ? t("Click again to delete") : t("Delete files"));
     el.replaceChildren(
       h('div', { class: 'dl-row' },
         h('div', { class: `dl-line ${s.status === 'error' ? 'error' : ''}` }, s.status === 'done' ? icon('check', 14) : null, downloadLine(s)),
         button,
       ),
       ...(showBar ? [h('div', { class: 'progress dl-bar' }, h('div', { class: 'progress-fill', style: { width: `${pct.toFixed(1)}%` } }))] : []),
-      ...(active && s.total >= 2e9 ? [h('div', { class: 'dl-keep' }, 'You can close LocalMaxxer. The download keeps going on its own.')] : []),
+      ...(active && s.total >= 2e9 ? [h('div', { class: 'dl-keep' }, t("You can close LocalMaxxer. The download keeps going on its own."))] : []),
     );
   };
   watch(el, render);

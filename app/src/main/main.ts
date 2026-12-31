@@ -9,6 +9,7 @@ import { DocResult, readDoc, writeDoc } from './docs';
 import { type Framed, framed } from './pictures';
 import { Downloads, VariantSpec } from './downloads';
 import { importModel } from './importer';
+import { setMainLang, t as mt } from './i18n';
 import { BotAlerts } from './botAlert';
 import { findDrafter, worthIt } from './drafters';
 import { eyeCheck, face, findEyes, look, openRepo } from './finder';
@@ -20,6 +21,7 @@ import { PcOverlay } from './pcOverlay';
 import { Skills } from './skills';
 import { Vault, WipeJob, runPendingWipe, scheduleWipe, validPin } from './vault';
 import { VideoMaker, VideoToolResult } from './video';
+import { t } from './i18n';
 
 runPendingWipe();
 
@@ -72,10 +74,10 @@ const engineWait = new Map<string, { types: string[]; done: (m: Record<string, u
 function engineRequest(msg: Record<string, unknown>, types: string[], ms: number): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const id = String(msg.id);
-    if (!engine || !engine.send(msg)) return reject(new Error('The engine is not running.'));
+    if (!engine || !engine.send(msg)) return reject(new Error(t("The engine is not running.")));
     const timer = setTimeout(() => {
       engineWait.delete(id);
-      reject(new Error('timed out'));
+      reject(new Error(t("timed out")));
     }, ms);
     engineWait.set(id, { types, done: (m) => { clearTimeout(timer); resolve(m); } });
   });
@@ -88,6 +90,7 @@ interface Settings {
   agentSearch?: SearchEngine;
   agentWorkspace?: string;
   maxSpeed?: boolean;
+  lang?: 'en' | 'zh';
 }
 
 function settingsFile(): string {
@@ -304,14 +307,14 @@ async function runVideoTool(m: { id: string; call: string; args?: Record<string,
       let p = path.resolve(ws, arg);
       if (!fsSync.existsSync(p)) p = path.resolve(videosDir(), path.basename(arg));
       const url = videoMaker.mediaUrl(ORIGIN, p);
-      r = url ? { ok: true, text: `Opened ${path.basename(p)} in the player.`, title: `Opened ${path.basename(p)}`, path: p } : { ok: false, text: `${path.basename(p) || 'That'} is not a video file that exists. Render the script first.`, title: 'Video not found' };
+      r = url ? { ok: true, text: `Opened ${path.basename(p)} in the player.`, title: `Opened ${path.basename(p)}`, path: p } : { ok: false, text: `${path.basename(p) || t("That")} is not a video file that exists. Render the script first.`, title: t("Video not found") };
       if (url) toUI({ type: 'video_open', id: m.id, path: p, url });
     } else {
       r = await videoMaker.render(String(a.path ?? a.script ?? ''), ws, (pct) => toUI({ type: 'video_progress', id: m.id, call: m.call, pct }), inProjects ? videosDir() : undefined, { size: FORMAT_SIZES[videoPrefs.fmt], format: videoPrefs.fmt, voice: videoPrefs.voice, sound: videoPrefs.sound !== 'off', length: videoPrefs.len === 'auto' ? undefined : Number(videoPrefs.len) });
       if (r.ok && r.video) toUI({ type: 'video_done', id: m.id, call: m.call, video: r.video, url: videoMaker.mediaUrl(ORIGIN, r.video.path), thumbUrl: r.video.thumb ? videoMaker.mediaUrl(ORIGIN, r.video.thumb) : null });
     }
   } catch (e) {
-    r = { ok: false, text: `Rendering failed: ${e instanceof Error ? e.message : String(e)}`, title: 'Video not rendered' };
+    r = { ok: false, text: `Rendering failed: ${e instanceof Error ? e.message : String(e)}`, title: t("Video not rendered") };
   }
   engine?.send({ type: 'tool_output', id: m.id, call: m.call, ok: r.ok, text: r.text, title: r.title, model: r.model, path: r.path, added: 0, removed: 0, shots: r.shots });
 }
@@ -398,11 +401,11 @@ async function runBrowserTool(m: { id: string; call: string; name: string; args?
       const limit = String(args.action ?? '').toLowerCase() === 'download' ? 150_000 : 60_000;
       r = await Promise.race([
         browserOf(owners.get(m.id) ?? '').run(args, { workspace: m.workspace, focus: m.focus }),
-        new Promise<DocResult>((resolve) => setTimeout(() => resolve({ ok: false, text: 'The page took too long and was skipped. Try another page or answer with what you have.', title: 'Page timed out' }), limit)),
+        new Promise<DocResult>((resolve) => setTimeout(() => resolve({ ok: false, text: t("The page took too long and was skipped. Try another page or answer with what you have."), title: t("Page timed out") }), limit)),
       ]);
     }
   } catch (e) {
-    r = { ok: false, text: e instanceof Error ? e.message : String(e), title: m.name === 'browser' ? 'Browser error' : 'File error' };
+    r = { ok: false, text: e instanceof Error ? e.message : String(e), title: m.name === 'browser' ? t("Browser error") : t("File error") };
   }
   engine?.send({ type: 'tool_output', id: m.id, call: m.call, ok: r.ok, text: r.text, title: r.title, model: r.model, path: r.path, added: r.added ?? 0, removed: r.removed ?? 0 });
 }
@@ -424,7 +427,7 @@ function fromOurUI(frameUrl: string | undefined): boolean {
 
 async function serveUI(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  if (url.host !== 'app') return new Response('not found', { status: 404 });
+  if (url.host !== 'app') return new Response(t("not found"), { status: 404 });
   let rel = decodeURIComponent(url.pathname);
   if (rel.startsWith('/__media/')) return videoMaker.serveMedia(rel, request);
   if (rel === '/' || rel === '') rel = '/index.html';
@@ -442,7 +445,7 @@ async function serveUI(request: Request): Promise<Response> {
       },
     });
   } catch {
-    return new Response('not found', { status: 404 });
+    return new Response(t("not found"), { status: 404 });
   }
 }
 
@@ -508,11 +511,11 @@ const ttsWait = new Map<string, { resolve: (m: Record<string, unknown>) => void;
 
 function speak(voice: string, lines: string[], files: string[]): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
-    if (!engine) return reject('The engine is not running.');
+    if (!engine) return reject(t("The engine is not running."));
     const id = `tts-${crypto.randomBytes(6).toString('hex')}`;
     const timer = setTimeout(() => {
       ttsWait.delete(id);
-      reject('The narrator took too long.');
+      reject(t("The narrator took too long."));
     }, 15 * 60 * 1000);
     ttsWait.set(id, {
       resolve: (m) => {
@@ -567,7 +570,7 @@ function startEngine(): void {
         w?.resolve(m);
       } else if (m.type === 'error') {
         ttsWait.delete(m.id);
-        w?.reject(String(m.message ?? 'The narrator failed.'));
+        w?.reject(String(m.message ?? t("The narrator failed.")));
       }
       return;
     }
@@ -596,7 +599,7 @@ function startEngine(): void {
     }
     if (m && m.type === 'error' && typeof m.message === 'string' && m.message.startsWith('model-damaged:')) {
       const model = m.message.slice(14);
-      toUI({ ...m, message: 'A model file on your drive is damaged. Checking the files now and repairing the damaged part. Send your message again when that is done.' });
+      toUI({ ...m, message: t("A model file on your drive is damaged. Checking the files now and repairing the damaged part. Send your message again when that is done.") });
       void downloads.repair(model);
       return;
     }
@@ -659,6 +662,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     settings = loadSettings();
+    setMainLang(settings.lang ?? 'zh');
     protocol.handle('lmx', serveUI);
     videoMaker.init();
     ipcMain.handle('lmx:mediaUrl', (e, p: unknown) => (fromOurUI(e.senderFrame?.url) && typeof p === 'string' ? videoMaker.mediaUrl(ORIGIN, p) : null));
@@ -755,7 +759,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
         try {
           await framed(msg as { messages?: Framed[] }, path.join(app.getPath('userData'), 'eyes'));
         } catch (err) {
-          console.error('a picture could not be prepared', err);
+          console.error(t("a picture could not be prepared"), err);
         }
         const g = msg as { id?: unknown; agent?: { pc?: unknown; quiet?: unknown; browser?: unknown } };
         if (typeof g.id === 'string') owners.set(g.id, typeof g.agent?.browser === 'string' && /^[\w-]{1,40}$/.test(g.agent.browser) ? g.agent.browser : '');
@@ -782,7 +786,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
     ipcMain.handle('lmx:hubSearch', async (e, q: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || typeof q !== 'string' || q.length > 120) return null;
       try {
-        return { hits: await hubSearch(q.trim() || 'MoE GGUF') };
+        return { hits: await hubSearch(q.trim() || t("MoE GGUF")) };
       } catch (err) {
         return { error: err instanceof Error ? err.message : String(err) };
       }
@@ -849,8 +853,8 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
         const o = await openAny(repo, media);
         const v = o.specs.find((x) => x.id === variant);
         const v2 = o.versions.find((x) => x.id === variant);
-        if (!v || !v2) return { ok: false, error: 'That version is no longer on Hugging Face.' };
-        if (!o.info.runs) return { ok: false, error: o.info.why ?? 'This model does not run yet.' };
+        if (!v || !v2) return { ok: false, error: t("That version is no longer on Hugging Face.") };
+        if (!o.info.runs) return { ok: false, error: o.info.why ?? t("This model does not run yet.") };
         downloads.register({ ...v, info: o.info });
         void downloads.start(v.model, v.id);
         const size = v.files.reduce((s, f) => s + f.bytes, 0);
@@ -901,7 +905,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
       try {
         const info = await repoInfo(repo, id);
         const v = info.variants.find((x) => x.id === variant);
-        if (!v) return { ok: false, error: 'That version is no longer in the repository.' };
+        if (!v) return { ok: false, error: t("That version is no longer in the repository.") };
         downloads.register(v);
         void downloads.start(id, v.id);
         return { ok: true, model: id };
@@ -914,7 +918,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || !win) return null;
       let p = typeof file === 'string' && file ? file : '';
       if (!p) {
-        const r = await dialog.showOpenDialog(win, { title: 'Choose a GGUF file', filters: [{ name: 'GGUF models', extensions: ['gguf'] }], properties: ['openFile'] });
+        const r = await dialog.showOpenDialog(win, { title: t("Choose a GGUF file"), filters: [{ name: t("GGUF models"), extensions: ['gguf'] }], properties: ['openFile'] });
         if (r.canceled || !r.filePaths[0]) return null;
         p = r.filePaths[0];
       }
@@ -1007,7 +1011,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     ipcMain.handle('lmx:chooseWorkspace', async (e) => {
       if (!fromOurUI(e.senderFrame?.url) || !win) return null;
-      const r = await dialog.showOpenDialog(win, { title: 'Choose the folder the agent works in', defaultPath: settings.agentWorkspace ?? defaultWorkspace(), properties: ['openDirectory', 'createDirectory'] });
+      const r = await dialog.showOpenDialog(win, { title: t("Choose the folder the agent works in"), defaultPath: settings.agentWorkspace ?? defaultWorkspace(), properties: ['openDirectory', 'createDirectory'] });
       if (r.canceled || !r.filePaths[0]) return null;
       return r.filePaths[0];
     });
@@ -1037,7 +1041,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     ipcMain.handle('lmx:pickFiles', async (e) => {
       if (!fromOurUI(e.senderFrame?.url) || !win) return [];
-      const r = await dialog.showOpenDialog(win, { title: 'Add files to the chat', properties: ['openFile', 'multiSelections'] });
+      const r = await dialog.showOpenDialog(win, { title: t("Add files to the chat"), properties: ['openFile', 'multiSelections'] });
       if (r.canceled) return [];
       return r.filePaths.slice(0, 20).map(readAttachment);
     });
@@ -1082,7 +1086,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
     ipcMain.handle('lmx:skills', (e) => (fromOurUI(e.senderFrame?.url) ? skills.list() : null));
   ipcMain.handle('lmx:skillPick', async (e) => {
     if (!fromOurUI(e.senderFrame?.url) || !win) return null;
-    const r = await dialog.showOpenDialog(win, { title: 'Choose a skill file', filters: [{ name: 'Skill files', extensions: ['md', 'markdown', 'mdx', 'txt'] }], properties: ['openFile', 'multiSelections'] });
+    const r = await dialog.showOpenDialog(win, { title: t("Choose a skill file"), filters: [{ name: t("Skill files"), extensions: ['md', 'markdown', 'mdx', 'txt'] }], properties: ['openFile', 'multiSelections'] });
     return r.canceled ? null : r.filePaths.slice(0, 20);
   });
   ipcMain.handle('lmx:skillImport', (e, p: unknown) => (fromOurUI(e.senderFrame?.url) && typeof p === 'string' ? skills.add(p) : null));
@@ -1225,18 +1229,18 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
       const pane = (p: string) => void shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?${p}`);
       if (kind === 'accessibility') {
         const ok = systemPreferences.isTrustedAccessibilityClient(true);
-        if (!ok) pane('Privacy_Accessibility');
+        if (!ok) pane(t("Privacy_Accessibility"));
         return ok;
       }
       if (kind === 'microphone') {
         if (['denied', 'restricted'].includes(systemPreferences.getMediaAccessStatus('microphone'))) {
-          pane('Privacy_Microphone');
+          pane(t("Privacy_Microphone"));
           return false;
         }
         return systemPreferences.askForMediaAccess('microphone');
       }
       if (kind === 'input') {
-        pane('Privacy_ListenEvent');
+        pane(t("Privacy_ListenEvent"));
         return true;
       }
       return false;
@@ -1307,11 +1311,11 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     ipcMain.handle('lmx:chooseModelsDir', async (e) => {
       if (!fromOurUI(e.senderFrame?.url) || !win) return null;
-      const r = await dialog.showOpenDialog(win, { title: 'Choose a folder for model files', defaultPath: modelsDir(), properties: ['openDirectory', 'createDirectory'] });
+      const r = await dialog.showOpenDialog(win, { title: t("Choose a folder for model files"), defaultPath: modelsDir(), properties: ['openDirectory', 'createDirectory'] });
       if (r.canceled || !r.filePaths[0] || path.resolve(r.filePaths[0]) === path.resolve(modelsDir())) return { dir: modelsDir(), error: null };
       downloads.pauseAll();
       for (let i = 0; i < 80 && downloads.busy(); i++) await new Promise((done) => setTimeout(done, 100));
-      if (downloads.busy()) return { dir: modelsDir(), error: 'A download is still saving its last part. Try again in a moment.' };
+      if (downloads.busy()) return { dir: modelsDir(), error: t("A download is still saving its last part. Try again in a moment.") };
       settings = { ...settings, modelsDir: r.filePaths[0] };
       saveSettings(settings);
       const old = engine;
@@ -1323,6 +1327,15 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
     });
 
     downloads.on('state', (s) => toUI({ type: 'download', ...s }));
+
+    ipcMain.handle('lmx:lang', () => settings.lang ?? 'zh');
+    ipcMain.handle('lmx:setLang', (_e, l: unknown) => {
+      if (l !== 'en' && l !== 'zh') return false;
+      settings = { ...settings, lang: l };
+      saveSettings(settings);
+      setMainLang(l);
+      return true;
+    });
 
     ipcMain.handle('lmx:setIcon', (e, dataUrl: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || !win) return false;

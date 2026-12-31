@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { Downloads, VariantSpec } from './downloads';
 import { Ask, ModelInfo, bitsIn, pretty } from './finder';
+import { t } from './i18n';
 
 export interface Imported {
   ok: boolean;
@@ -42,7 +43,7 @@ function nameOf(file: string, inside: string): string {
   const stem = path.basename(file).replace(/\.gguf$/i, '').replace(/-\d{5}-of-\d{5}$/, '').replace(QUANT, ' ');
   const own = words(stem.replace(/[-.\s]+$/, ''));
   const meta = words(inside.split(/[\\/]/).pop() ?? '');
-  const pick = own.length > 1 && !DULL.test(own) ? own : meta.length > 1 && !DULL.test(meta) ? meta : own || 'My model';
+  const pick = own.length > 1 && !DULL.test(own) ? own : meta.length > 1 && !DULL.test(meta) ? meta : own || t("My model");
   const name = pretty(`own/${pick.replace(/ /g, '-')}`).slice(0, 60);
   return name === name.toLowerCase() || /^[a-z]/.test(name) ? name.split(' ').map((w) => (/^(v?\d|of$|the$|and$|for$|with$)/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ') : name;
 }
@@ -51,16 +52,16 @@ const same = (a: string, b: string): boolean => (process.platform === 'linux' ? 
 
 export async function importModel(file: string, downloads: Downloads, ask: Ask, again?: string): Promise<Imported> {
   try {
-    if (!path.isAbsolute(file) || !/\.gguf$/i.test(file) || !fs.existsSync(file)) return { ok: false, error: 'Choose a file that ends in .gguf.' };
+    if (!path.isAbsolute(file) || !/\.gguf$/i.test(file) || !fs.existsSync(file)) return { ok: false, error: t("Choose a file that ends in .gguf.") };
     const from = await partsOf(file);
     for (const p of from) if (!(await isGguf(p))) return { ok: false, error: `${path.basename(p)} is not a GGUF file, or it is damaged.` };
     const known = downloads.all().find((v) => (v.from ?? v.files.map((f) => path.join(downloads.folder(v.model, v.id) ?? '', path.basename(f.path)))).some((p) => same(p, from[0])));
-    if (known && known.model !== again) return known.info || !known.from ? { ok: true, model: known.model, name: known.info?.name ?? known.label } : { ok: false, error: 'This file is already in use.' };
+    if (known && known.model !== again) return known.info || !known.from ? { ok: true, model: known.model, name: known.info?.name ?? known.label } : { ok: false, error: t("This file is already in use.") };
     const sizes = await Promise.all(from.map(async (p) => (await fsp.stat(p)).size));
     const total = sizes.reduce((a, b) => a + b, 0);
     const got = await ask({ type: 'forecast', paths: from, sizes: [total] });
-    if (got.complete === false) return { ok: false, error: 'This file is not complete. Download or export it again.' };
-    if (!got.runs) return { ok: false, error: (got.why as string | null) ?? 'This kind of model does not run here yet.' };
+    if (got.complete === false) return { ok: false, error: t("This file is not complete. Download or export it again.") };
+    if (!got.runs) return { ok: false, error: (got.why as string | null) ?? t("This kind of model does not run here yet.") };
     const quant = QUANT.exec(path.basename(file))?.[0]?.toUpperCase() ?? '';
     const bits = bitsIn(quant) || Math.max(1, Math.round((total * 8) / Math.max(1, Number(got.params))));
     const old = again ? downloads.all().find((v) => v.model === again && v.from) : undefined;
@@ -74,12 +75,12 @@ export async function importModel(file: string, downloads: Downloads, ask: Ask, 
       params: Number(got.params), active: Number(got.active), layers: Number(got.layers), experts: Number(got.experts), used: Number(got.used),
       context: Number(got.context), context_max: Number(got.context_max), tools: true, thinks: !!got.thinks, tuned: !!got.tuned, runs: true, why: null,
     };
-    const spec: VariantSpec = { model, id, label: quant || `${bits}-bit`, note: 'Your file', repo: '', revision: '', dir: id, files: from.map((p, i) => ({ path: path.basename(p), bytes: sizes[i], sha256: '' })), from, info };
+    const spec: VariantSpec = { model, id, label: quant || `${bits}-bit`, note: t("Your file"), repo: '', revision: '', dir: id, files: from.map((p, i) => ({ path: path.basename(p), bytes: sizes[i], sha256: '' })), from, info };
     downloads.register(spec);
     await downloads.start(model, id);
     return { ok: true, model, name };
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: /unknown type/i.test(m) ? 'This file uses a number format that does not run here yet.' : /truncated|not complete/i.test(m) ? 'This file is not complete.' : m };
+    return { ok: false, error: /unknown type/i.test(m) ? t("This file uses a number format that does not run here yet.") : /truncated|not complete/i.test(m) ? t("This file is not complete.") : m };
   }
 }

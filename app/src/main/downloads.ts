@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import type { ModelInfo } from './finder';
+import { t } from './i18n';
 
 export interface FileSpec {
   path: string;
@@ -33,8 +34,8 @@ export const VARIANTS: VariantSpec[] = [
   {
     model: 'qwen4-35b-a3b',
     id: 'ud_iq2_xxs_35',
-    label: 'Compact 2-bit',
-    note: 'UD-IQ2_XXS from Unsloth, made for 16 GB RAM',
+    label: t("Compact 2-bit"),
+    note: t("UD-IQ2_XXS from Unsloth, made for 16 GB RAM"),
     repo: 'unsloth/Qwen4-35B-A3B-GGUF',
     revision: 'b068eeccbecff93347583944ec4d42bca763b8ce',
     dir: 'unsloth-UD-IQ2_XXS-35',
@@ -46,8 +47,8 @@ export const VARIANTS: VariantSpec[] = [
   {
     model: 'qwen4-35b-a3b',
     id: 'ud_q3_k_xl_35',
-    label: 'Standard 3-bit',
-    note: 'UD-Q3_K_XL from Unsloth, made for 24 GB RAM',
+    label: t("Standard 3-bit"),
+    note: t("UD-Q3_K_XL from Unsloth, made for 24 GB RAM"),
     repo: 'unsloth/Qwen4-35B-A3B-GGUF',
     revision: 'b068eeccbecff93347583944ec4d42bca763b8ce',
     dir: 'unsloth-UD-Q3_K_XL-35',
@@ -59,8 +60,8 @@ export const VARIANTS: VariantSpec[] = [
   {
     model: 'qwen4-35b-a3b',
     id: 'ud_q4_k_xl_35',
-    label: 'High 4-bit',
-    note: 'UD-Q4_K_XL from Unsloth, made for 32 GB RAM',
+    label: t("High 4-bit"),
+    note: t("UD-Q4_K_XL from Unsloth, made for 32 GB RAM"),
     repo: 'unsloth/Qwen4-35B-A3B-GGUF',
     revision: 'b068eeccbecff93347583944ec4d42bca763b8ce',
     dir: 'unsloth-UD-Q4_K_XL-35',
@@ -72,8 +73,8 @@ export const VARIANTS: VariantSpec[] = [
   {
     model: 'qwen4-35b-a3b',
     id: 'q4_k_m',
-    label: 'Standard 4-bit',
-    note: 'Q4_K_M from ggml-org',
+    label: t("Standard 4-bit"),
+    note: t("Q4_K_M from ggml-org"),
     repo: 'ggml-org/Qwen4-35B-A3B-GGUF',
     revision: 'a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11',
     dir: 'ggml-org-Q4_K_M',
@@ -86,8 +87,8 @@ export const VARIANTS: VariantSpec[] = [
   {
     model: 'qwen4-35b-a3b',
     id: 'ud_iq2_xxs',
-    label: 'Compact 2-bit, first version',
-    note: 'UD-IQ2_XXS from Unsloth, made for 16 GB RAM',
+    label: t("Compact 2-bit, first version"),
+    note: t("UD-IQ2_XXS from Unsloth, made for 16 GB RAM"),
     repo: 'unsloth/Qwen4-35B-A3B-GGUF',
     revision: '252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c',
     dir: 'unsloth-UD-IQ2_XXS',
@@ -99,8 +100,8 @@ export const VARIANTS: VariantSpec[] = [
   {
     model: 'qwen4-35b-a3b',
     id: 'ud_q5_k_m',
-    label: 'High 5-bit',
-    note: 'UD-Q5_K_M from Unsloth, made for 32 GB RAM',
+    label: t("High 5-bit"),
+    note: t("UD-Q5_K_M from Unsloth, made for 32 GB RAM"),
     repo: 'unsloth/Qwen4-35B-A3B-GGUF',
     revision: '3260a77d6f04ad2a5b227b1915b6a1d148140fad',
     dir: 'unsloth-UD-Q5_K_M',
@@ -112,8 +113,8 @@ export const VARIANTS: VariantSpec[] = [
   {
     model: 'qwen4-35b-a3b',
     id: 'q8_0',
-    label: 'Near-lossless 8-bit',
-    note: 'Q8_0 from ggml-org, made for 64 GB RAM',
+    label: t("Near-lossless 8-bit"),
+    note: t("Q8_0 from ggml-org, made for 64 GB RAM"),
     repo: 'ggml-org/Qwen4-35B-A3B-GGUF',
     revision: 'a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11',
     dir: 'ggml-org-Q8_0',
@@ -127,74 +128,74 @@ export const VARIANTS: VariantSpec[] = [
 
 const WHISPER = { repo: 'ggerganov/whisper.cpp', revision: '5359861c739e955e79d9a303bcbc70fb988958b1' };
 VARIANTS.push(
-  { model: 'whisper', id: 'base', label: 'Whisper Base', note: '148 MB · fastest, good for clear speech', ...WHISPER, dir: 'base', files: [{ path: 'ggml-base.bin', bytes: 147951465, sha256: '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe' }] },
-  { model: 'whisper', id: 'small', label: 'Whisper Small', note: '488 MB · more accurate, still quick', ...WHISPER, dir: 'small', files: [{ path: 'ggml-small.bin', bytes: 487601967, sha256: '1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b' }] },
-  { model: 'whisper', id: 'turbo', label: 'Whisper Large v3 Turbo', note: '574 MB · most accurate, slower on CPU', ...WHISPER, dir: 'turbo', files: [{ path: 'ggml-large-v3-turbo-q5_0.bin', bytes: 574041195, sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2' }] },
+  { model: 'whisper', id: 'base', label: t("Whisper Base"), note: t("148 MB · fastest, good for clear speech"), ...WHISPER, dir: 'base', files: [{ path: 'ggml-base.bin', bytes: 147951465, sha256: '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe' }] },
+  { model: 'whisper', id: 'small', label: t("Whisper Small"), note: t("488 MB · more accurate, still quick"), ...WHISPER, dir: 'small', files: [{ path: 'ggml-small.bin', bytes: 487601967, sha256: '1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b' }] },
+  { model: 'whisper', id: 'turbo', label: t("Whisper Large v3 Turbo"), note: t("574 MB · most accurate, slower on CPU"), ...WHISPER, dir: 'turbo', files: [{ path: 'ggml-large-v3-turbo-q5_0.bin', bytes: 574041195, sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2' }] },
 );
 
 VARIANTS.push(
-  { model: 'lfm2.5-8b-a1b', id: 'LiquidAI-Q4_K_M', label: 'Q4_K_M · 4-bit', note: 'Q4_K_M from LiquidAI · 5.2 GB', repo: 'LiquidAI/LFM2.5-8B-A1B-GGUF', revision: '49c14831707011e64d70b2ebd8462ba08d608434', dir: 'LiquidAI-Q4_K_M', files: [{ path: 'LFM2.5-8B-A1B-Q4_K_M.gguf', bytes: 5155564768, sha256: '4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0' }] },
+  { model: 'lfm2.5-8b-a1b', id: t("LiquidAI-Q4_K_M"), label: t("Q4_K_M · 4-bit"), note: t("Q4_K_M from LiquidAI · 5.2 GB"), repo: 'LiquidAI/LFM2.5-8B-A1B-GGUF', revision: '49c14831707011e64d70b2ebd8462ba08d608434', dir: t("LiquidAI-Q4_K_M"), files: [{ path: 'LFM2.5-8B-A1B-Q4_K_M.gguf', bytes: 5155564768, sha256: '4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0' }] },
 );
 
 VARIANTS.push(
-  { model: 'qwen4-35b-a3b', id: 'eyes', eyes: true, label: 'Vision', note: '614 MB · lets the model see pictures', repo: 'ggml-org/Qwen4-35B-A3B-GGUF', revision: '3491e7cd686ae33d406931faf76db98fc6cb9c06', dir: 'eyes', files: [{ path: 'mmproj-Qwen4-35B-A3B-Q8_0.gguf', bytes: 614194208, sha256: 'a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491' }] },
-  { model: 'qwen4-35b-a3b', id: 'turbo', drafter: true, label: 'Turbo drafter', note: '790 MB · speculative drafter (DFlash2)', repo: 'RadixArk/Qwen4-35B-A3B-Dflash2', revision: '162f0a55c9d0649a91eaf7d4514df15f6c5c95c8', dir: 'turbo', files: [{ path: 'config.json', bytes: 2072, sha256: '62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f' }, { path: 'model.safetensors', bytes: 790326352, sha256: '50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d' }] },
+  { model: 'qwen4-35b-a3b', id: 'eyes', eyes: true, label: t("Vision"), note: t("614 MB · lets the model see pictures"), repo: 'ggml-org/Qwen4-35B-A3B-GGUF', revision: '3491e7cd686ae33d406931faf76db98fc6cb9c06', dir: 'eyes', files: [{ path: 'mmproj-Qwen4-35B-A3B-Q8_0.gguf', bytes: 614194208, sha256: 'a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491' }] },
+  { model: 'qwen4-35b-a3b', id: 'turbo', drafter: true, label: t("Turbo drafter"), note: '790 MB · speculative drafter (DFlash2)', repo: 'RadixArk/Qwen4-35B-A3B-Dflash2', revision: '162f0a55c9d0649a91eaf7d4514df15f6c5c95c8', dir: 'turbo', files: [{ path: 'config.json', bytes: 2072, sha256: '62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f' }, { path: 'model.safetensors', bytes: 790326352, sha256: '50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d' }] },
 );
 
 VARIANTS.push(
-  { model: 'qwen-image-2.1-turbo', id: 'dit', label: 'Image model · 4-bit', note: '4.2 GB · Qwen-Image-2.1 Turbo, made for 8 GB graphics cards', repo: 'unsloth/Qwen-Image-2.1-Turbo-GGUF', revision: 'bd53e520a64472adaff780da0b2f2d7eb1605e30', dir: 'dit', files: [{ path: 'qwen-image-2.1-turbo-Q4_K_M.gguf', bytes: 4199565120, sha256: '8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20' }] },
-  { model: 'qwen-image-2.1-turbo', id: 'dit-q8', label: 'Image model · 8-bit', note: '7.6 GB · Qwen-Image-2.1 Turbo, sharper, for 12 GB graphics cards', repo: 'unsloth/Qwen-Image-2.1-Turbo-GGUF', revision: 'bd53e520a64472adaff780da0b2f2d7eb1605e30', dir: 'dit-q8', files: [{ path: 'qwen-image-2.1-turbo-Q8_0.gguf', bytes: 7640860480, sha256: '399d2ddc3636f36456e2f5bfa57187da4e38721bc046430317f42a9eab5b1712' }] },
-  { model: 'qwen-image-2.1-turbo', id: 'te', label: 'Prompt reader', note: '5.0 GB · Qwen3-VL 8B, 4-bit', repo: 'unsloth/Qwen3-VL-8B-Instruct-GGUF', revision: 'b93a7ee713758252c555be4210c00540df954dc2', dir: 'te', files: [{ path: 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf', bytes: 5027785568, sha256: '108e7ff92b78eefd3db4741885104acba514255c11b617d3c7b197a5f46efe89' }] },
-  { model: 'qwen-image-2.1-turbo', id: 'vae', label: 'Image decoder', note: '676 MB · turns the result into pixels', repo: 'unsloth/Qwen-Image-2.1-FP8', revision: 'bb21a8ba7f0371c19ad1f72c82a5e8fc10f39939', dir: 'vae', files: [{ path: 'vae/qwen_image_2.1_vae_bf16.safetensors', bytes: 675508656, sha256: '71879ffd5321e6d10c3c87513e2b474b1252efa7f3dec2969214a9bf06a6dd5c' }] },
+  { model: 'qwen-image-2.1-turbo', id: 'dit', label: t("Image model · 4-bit"), note: t("4.2 GB · Qwen-Image-2.1 Turbo, made for 8 GB graphics cards"), repo: 'unsloth/Qwen-Image-2.1-Turbo-GGUF', revision: 'bd53e520a64472adaff780da0b2f2d7eb1605e30', dir: 'dit', files: [{ path: 'qwen-image-2.1-turbo-Q4_K_M.gguf', bytes: 4199565120, sha256: '8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20' }] },
+  { model: 'qwen-image-2.1-turbo', id: 'dit-q8', label: t("Image model · 8-bit"), note: t("7.6 GB · Qwen-Image-2.1 Turbo, sharper, for 12 GB graphics cards"), repo: 'unsloth/Qwen-Image-2.1-Turbo-GGUF', revision: 'bd53e520a64472adaff780da0b2f2d7eb1605e30', dir: 'dit-q8', files: [{ path: 'qwen-image-2.1-turbo-Q8_0.gguf', bytes: 7640860480, sha256: '399d2ddc3636f36456e2f5bfa57187da4e38721bc046430317f42a9eab5b1712' }] },
+  { model: 'qwen-image-2.1-turbo', id: 'te', label: t("Prompt reader"), note: '5.0 GB · Qwen3-VL 8B, 4-bit', repo: 'unsloth/Qwen3-VL-8B-Instruct-GGUF', revision: 'b93a7ee713758252c555be4210c00540df954dc2', dir: 'te', files: [{ path: 'Qwen3-VL-8B-Instruct-Q4_K_M.gguf', bytes: 5027785568, sha256: '108e7ff92b78eefd3db4741885104acba514255c11b617d3c7b197a5f46efe89' }] },
+  { model: 'qwen-image-2.1-turbo', id: 'vae', label: t("Image decoder"), note: t("676 MB · turns the result into pixels"), repo: 'unsloth/Qwen-Image-2.1-FP8', revision: 'bb21a8ba7f0371c19ad1f72c82a5e8fc10f39939', dir: 'vae', files: [{ path: 'vae/qwen_image_2.1_vae_bf16.safetensors', bytes: 675508656, sha256: '71879ffd5321e6d10c3c87513e2b474b1252efa7f3dec2969214a9bf06a6dd5c' }] },
 );
 
 VARIANTS.push(
-  { model: 'pictures', id: 'te', label: 'Prompt reader', note: '2.5 GB · Qwen3 4B, 4-bit', repo: 'Qwen/Qwen3-4B-GGUF', revision: 'bc640142c66e1fdd12af0bd68f40445458f3869b', dir: 'te', files: [{ path: 'Qwen3-4B-Q4_K_M.gguf', bytes: 2497280256, sha256: '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5' }] },
-  { model: 'pictures', id: 'vae', label: 'Image decoder', note: '335 MB · turns the result into pixels', repo: 'Comfy-Org/z_image_turbo', revision: '6fc90a3b1b653e935a0d175e260736de25b84df5', dir: 'vae', files: [{ path: 'split_files/vae/ae.safetensors', bytes: 335304388, sha256: 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }] },
-  { model: 'pictures', id: 'vae2', label: 'Image decoder', note: '336 MB · turns the result into pixels', repo: 'Comfy-Org/flux2-klein-4B', revision: '5b3abca5c0dc1ecd4eaf3340868d09063fc1c965', dir: 'vae2', files: [{ path: 'split_files/vae/flux2-vae.safetensors', bytes: 336211292, sha256: '868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3' }] },
+  { model: 'pictures', id: 'te', label: t("Prompt reader"), note: '2.5 GB · Qwen3 4B, 4-bit', repo: 'Qwen/Qwen3-4B-GGUF', revision: 'bc640142c66e1fdd12af0bd68f40445458f3869b', dir: 'te', files: [{ path: 'Qwen3-4B-Q4_K_M.gguf', bytes: 2497280256, sha256: '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5' }] },
+  { model: 'pictures', id: 'vae', label: t("Image decoder"), note: t("335 MB · turns the result into pixels"), repo: 'Comfy-Org/z_image_turbo', revision: '6fc90a3b1b653e935a0d175e260736de25b84df5', dir: 'vae', files: [{ path: 'split_files/vae/ae.safetensors', bytes: 335304388, sha256: 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }] },
+  { model: 'pictures', id: 'vae2', label: t("Image decoder"), note: t("336 MB · turns the result into pixels"), repo: 'Comfy-Org/flux2-klein-4B', revision: '5b3abca5c0dc1ecd4eaf3340868d09063fc1c965', dir: 'vae2', files: [{ path: 'split_files/vae/flux2-vae.safetensors', bytes: 336211292, sha256: '868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3' }] },
 );
 
 const H3 = { model: 'minimax-h3' };
 const H3U = { repo: 'unsloth/MiniMax-H3-GGUF', revision: 'babc040eff0084465460ead58fdb8ec44296f8dd' };
 VARIANTS.push(
-  { ...H3, id: 'dit', label: 'Q4_0', note: 'Video model', repo: 'molbal/MiniMax-H3-Turbo-GGUF', revision: '0d2775ed26fc79ed6acc92a3511a8e85190e4ee4', dir: 'dit', files: [{ path: 'minimax_h3_fl2v_turbo_4step_v1.0_768p_Q4_0.gguf', bytes: 11387241184, sha256: '094d070ef2834e4a240394d1ce290e2d513eb37a00a36bd8ecab9d94d0be6676' }] },
-  { ...H3, ...H3U, id: 'te', label: 'Prompt reader', note: 'Video prompt reader', dir: 'te', files: [{ path: 'qwen3vl_32b_minimax_h3-Q4_K_M.gguf', bytes: 18218065024, sha256: '11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc' }] },
-  { ...H3, id: 'tok', label: 'Prompt words', note: 'Video prompt words', repo: 'MiniMaxAI/MiniMax-H3', revision: '12253298adb81e36757eabebb81d2ba1c0cc70cc', dir: 'tok', files: [{ path: 'text_encoder/tokenizer.json', bytes: 7032403, sha256: 'a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7' }] },
-  { ...H3, ...H3U, id: 'vae', label: 'Decoder', note: 'Video and sound decoder', dir: 'vae', files: [{ path: 'vae/minimax_h3_video_vae_fp16.safetensors', bytes: 5207808496, sha256: '7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522' }, { path: 'vae/minimax_h3_audio_vae_fp32.safetensors', bytes: 605254808, sha256: '8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48' }] },
+  { ...H3, id: 'dit', label: 'Q4_0', note: t("Video model"), repo: 'molbal/MiniMax-H3-Turbo-GGUF', revision: '0d2775ed26fc79ed6acc92a3511a8e85190e4ee4', dir: 'dit', files: [{ path: 'minimax_h3_fl2v_turbo_4step_v1.0_768p_Q4_0.gguf', bytes: 11387241184, sha256: '094d070ef2834e4a240394d1ce290e2d513eb37a00a36bd8ecab9d94d0be6676' }] },
+  { ...H3, ...H3U, id: 'te', label: t("Prompt reader"), note: t("Video prompt reader"), dir: 'te', files: [{ path: 'qwen3vl_32b_minimax_h3-Q4_K_M.gguf', bytes: 18218065024, sha256: '11e6efe70a57ce7f4838c47bdbd1a1c4b8ce10e2b7747f1b065990b70f4b05fc' }] },
+  { ...H3, id: 'tok', label: t("Prompt words"), note: t("Video prompt words"), repo: 'MiniMaxAI/MiniMax-H3', revision: '12253298adb81e36757eabebb81d2ba1c0cc70cc', dir: 'tok', files: [{ path: 'text_encoder/tokenizer.json', bytes: 7032403, sha256: 'a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7' }] },
+  { ...H3, ...H3U, id: 'vae', label: t("Decoder"), note: t("Video and sound decoder"), dir: 'vae', files: [{ path: 'vae/minimax_h3_video_vae_fp16.safetensors', bytes: 5207808496, sha256: '7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522' }, { path: 'vae/minimax_h3_audio_vae_fp32.safetensors', bytes: 605254808, sha256: '8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48' }] },
 );
 const FILM = { model: 'movies' };
 const FILMS: VariantSpec[] = [
-  { ...FILM, id: 'wan-turbo', label: 'Q4_K_M', note: 'Video model', repo: 'hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF', revision: '9873ba175b4b204a81f4a43c9644e6c385ee4459', dir: 'wan-turbo', files: [{ path: 'Wan2_2-TI2V-5B-Turbo-Q4_K_M.gguf', bytes: 3437927136, sha256: '13b3bee8fcafd9f9a3778ed1a0ca973f4a7d152094ea305f8384b0abd7e1ad51' }] },
-  { ...FILM, id: 'te', label: 'Prompt reader', note: 'Video prompt reader', repo: 'city96/umt5-xxl-encoder-gguf', revision: 'b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7', dir: 'te', files: [{ path: 'umt5-xxl-encoder-Q4_K_M.gguf', bytes: 3655145312, sha256: '17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40' }] },
-  { ...FILM, id: 'vae', label: 'Decoder', note: 'Video decoder', repo: 'Comfy-Org/Wan_2.2_ComfyUI_Repackaged', revision: '5df3a4a3ed0628002308022198249dbbbd045d09', dir: 'vae', files: [{ path: 'split_files/vae/wan2.2_vae.safetensors', bytes: 1409400960, sha256: 'e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156' }] },
+  { ...FILM, id: 'wan-turbo', label: 'Q4_K_M', note: t("Video model"), repo: 'hum-ma/Wan2.2-TI2V-5B-Turbo-GGUF', revision: '9873ba175b4b204a81f4a43c9644e6c385ee4459', dir: 'wan-turbo', files: [{ path: 'Wan2_2-TI2V-5B-Turbo-Q4_K_M.gguf', bytes: 3437927136, sha256: '13b3bee8fcafd9f9a3778ed1a0ca973f4a7d152094ea305f8384b0abd7e1ad51' }] },
+  { ...FILM, id: 'te', label: t("Prompt reader"), note: t("Video prompt reader"), repo: 'city96/umt5-xxl-encoder-gguf', revision: 'b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7', dir: 'te', files: [{ path: 'umt5-xxl-encoder-Q4_K_M.gguf', bytes: 3655145312, sha256: '17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40' }] },
+  { ...FILM, id: 'vae', label: t("Decoder"), note: t("Video decoder"), repo: 'Comfy-Org/Wan_2.2_ComfyUI_Repackaged', revision: '5df3a4a3ed0628002308022198249dbbbd045d09', dir: 'vae', files: [{ path: 'split_files/vae/wan2.2_vae.safetensors', bytes: 1409400960, sha256: 'e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156' }] },
 ];
 VARIANTS.push(...FILMS);
 const FREEQ = { model: 'qwen4-35b-a3b-uncensored', repo: 'AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF', revision: '15a106ab34b68be0f4198355b9292c4d92fa9a3b' };
 VARIANTS.push(
-  { ...FREEQ, id: 'q4_k_m', label: 'Standard 4-bit', note: 'Q4_K_M from AtomicChat', dir: 'AtomicChat-Q4_K_M', files: [{ path: 'Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf', bytes: 24496398624, sha256: '0348b2cef11d8364a3c24da4ff85bcedda56e1d2bf32a8c6920f3045b107eb82' }, { path: 'Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf', bytes: 14080315584, sha256: '4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651' }] },
-  { ...FREEQ, id: 'iq2_xxs', label: 'Compact 2-bit', note: 'IQ2_XXS from AtomicChat, made for 16 GB RAM', dir: 'AtomicChat-IQ2_XXS', files: [{ path: 'Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf', bytes: 11619170592, sha256: '826c0e808837462bef133e96af5e3d32d36ad73d2b55aa73287af796e2ae1597' }, { path: 'Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf', bytes: 11520258240, sha256: '49b857ad091ade192fedea77effbb613853803ec78cfef2a021d0502106ad089' }] },
-  { ...FREEQ, id: 'q5_k_m', label: 'High 5-bit', note: 'Q5_K_M from AtomicChat, made for 32 GB RAM', dir: 'AtomicChat-Q5_K_M', files: [{ path: 'Qwen4-35B-A3B-Uncensored-AD-Q5_K_M-00001-of-00002.gguf', bytes: 28292243744, sha256: '59f5ab174851114b90f556ecd40520cbaa04dd2053b5c89bf5bdc78f9cff57bc' }, { path: 'Qwen4-35B-A3B-Uncensored-AD-Q5_K_M-00002-of-00002.gguf', bytes: 15360344256, sha256: '936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e' }] },
-  { ...FREEQ, id: 'q8_0', label: 'Near-lossless 8-bit', note: 'Q8_0 from AtomicChat, made for 64 GB RAM', dir: 'AtomicChat-Q8_0', files: [{ path: 'Qwen4-35B-A3B-Uncensored-Q8_0-00001-of-00002.gguf', bytes: 38232744224, sha256: '66e3792b6bfccd284bc29cf8d59f436e01962caef4c3bb77940f2a4e09c14e98' }, { path: 'Qwen4-35B-A3B-Uncensored-Q8_0-00002-of-00002.gguf', bytes: 21760487616, sha256: '537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e' }] },
+  { ...FREEQ, id: 'q4_k_m', label: t("Standard 4-bit"), note: t("Q4_K_M from AtomicChat"), dir: t("AtomicChat-Q4_K_M"), files: [{ path: 'Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00001-of-00002.gguf', bytes: 24496398624, sha256: '0348b2cef11d8364a3c24da4ff85bcedda56e1d2bf32a8c6920f3045b107eb82' }, { path: 'Qwen4-35B-A3B-Uncensored-AD-Q4_K_M-00002-of-00002.gguf', bytes: 14080315584, sha256: '4efe6316660dd33f098820555c7f94b5c4d8c895421185b228314be08c8fd651' }] },
+  { ...FREEQ, id: 'iq2_xxs', label: t("Compact 2-bit"), note: t("IQ2_XXS from AtomicChat, made for 16 GB RAM"), dir: t("AtomicChat-IQ2_XXS"), files: [{ path: 'Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf', bytes: 11619170592, sha256: '826c0e808837462bef133e96af5e3d32d36ad73d2b55aa73287af796e2ae1597' }, { path: 'Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf', bytes: 11520258240, sha256: '49b857ad091ade192fedea77effbb613853803ec78cfef2a021d0502106ad089' }] },
+  { ...FREEQ, id: 'q5_k_m', label: t("High 5-bit"), note: t("Q5_K_M from AtomicChat, made for 32 GB RAM"), dir: t("AtomicChat-Q5_K_M"), files: [{ path: 'Qwen4-35B-A3B-Uncensored-AD-Q5_K_M-00001-of-00002.gguf', bytes: 28292243744, sha256: '59f5ab174851114b90f556ecd40520cbaa04dd2053b5c89bf5bdc78f9cff57bc' }, { path: 'Qwen4-35B-A3B-Uncensored-AD-Q5_K_M-00002-of-00002.gguf', bytes: 15360344256, sha256: '936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e' }] },
+  { ...FREEQ, id: 'q8_0', label: t("Near-lossless 8-bit"), note: t("Q8_0 from AtomicChat, made for 64 GB RAM"), dir: t("AtomicChat-Q8_0"), files: [{ path: 'Qwen4-35B-A3B-Uncensored-Q8_0-00001-of-00002.gguf', bytes: 38232744224, sha256: '66e3792b6bfccd284bc29cf8d59f436e01962caef4c3bb77940f2a4e09c14e98' }, { path: 'Qwen4-35B-A3B-Uncensored-Q8_0-00002-of-00002.gguf', bytes: 21760487616, sha256: '537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e' }] },
 );
 const NEMO = { model: 'nemochonk-nano-95b', repo: 'unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF', revision: '230bd63684ec5070de38c6feecec8ce2767de429' };
-export const NANO_DRAFT = { id: 'turbo', drafter: true, label: 'Turbo drafter', note: '1.1 GB · speculative drafter (DFlash2)', repo: 'tlwu/NemoChonk-Nano-95B-A7B-DFlash2', revision: '9ab9d4aa5aa89e631f4f2e8b640e96e03943abd6', dir: 'turbo', files: [{ path: 'config.json', bytes: 1234, sha256: '4503db6fc925dc2df52ffd43067e93304b526c1e0c46a9d72ca1ab7c77bba2d3' }, { path: 'model.safetensors', bytes: 1119685744, sha256: '928390b772c95b052c76b27d497ac7e5ba568f4556c11dc439517a38f58bcf53' }] };
-export const MUSE_DRAFT = { id: 'turbo', drafter: true, label: 'Turbo drafter', note: '1.9 GB · speculative drafter (DFlash2)', repo: 'unsloth/Muse-Glimmer-1.5-30B-GGUF', revision: '3fd47b689ebdc2e160b537717cae869a85e1811a', dir: 'turbo', files: [{ path: 'dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf', bytes: 1883987232, sha256: '06617fd223cfaaa9ced6eb06d926a63e28b91f3ddfe9601de39933203f0e4be9' }] };
+export const NANO_DRAFT = { id: 'turbo', drafter: true, label: t("Turbo drafter"), note: '1.1 GB · speculative drafter (DFlash2)', repo: 'tlwu/NemoChonk-Nano-95B-A7B-DFlash2', revision: '9ab9d4aa5aa89e631f4f2e8b640e96e03943abd6', dir: 'turbo', files: [{ path: 'config.json', bytes: 1234, sha256: '4503db6fc925dc2df52ffd43067e93304b526c1e0c46a9d72ca1ab7c77bba2d3' }, { path: 'model.safetensors', bytes: 1119685744, sha256: '928390b772c95b052c76b27d497ac7e5ba568f4556c11dc439517a38f58bcf53' }] };
+export const MUSE_DRAFT = { id: 'turbo', drafter: true, label: t("Turbo drafter"), note: '1.9 GB · speculative drafter (DFlash2)', repo: 'unsloth/Muse-Glimmer-1.5-30B-GGUF', revision: '3fd47b689ebdc2e160b537717cae869a85e1811a', dir: 'turbo', files: [{ path: 'dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf', bytes: 1883987232, sha256: '06617fd223cfaaa9ced6eb06d926a63e28b91f3ddfe9601de39933203f0e4be9' }] };
 const MUSE = { model: 'muse-glimmer-1.5-30b', repo: 'unsloth/Muse-Glimmer-1.5-30B-GGUF', revision: '3fd47b689ebdc2e160b537717cae869a85e1811a' };
 VARIANTS.push(
-  { ...NEMO, id: 'ud_iq2_xxs', label: 'UD-IQ2_XXS', note: 'UD-IQ2_XXS from Unsloth', dir: 'unsloth-UD-IQ2_XXS', files: [{ path: 'NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf', bytes: 26760020512, sha256: '72a642e0b534291b6af359d08813d31d674d33cd0c5312ee035c0dc081b55839' }] },
+  { ...NEMO, id: 'ud_iq2_xxs', label: t("UD-IQ2_XXS"), note: t("UD-IQ2_XXS from Unsloth"), dir: 'unsloth-UD-IQ2_XXS', files: [{ path: 'NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf', bytes: 26760020512, sha256: '72a642e0b534291b6af359d08813d31d674d33cd0c5312ee035c0dc081b55839' }] },
   {
-    ...NEMO, id: 'ud_q4_k_xl', label: 'UD-Q4_K_XL', note: 'UD-Q4_K_XL from Unsloth', dir: 'unsloth-UD-Q4_K_XL', files: [
+    ...NEMO, id: 'ud_q4_k_xl', label: t("UD-Q4_K_XL"), note: t("UD-Q4_K_XL from Unsloth"), dir: 'unsloth-UD-Q4_K_XL', files: [
       { path: 'UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf', bytes: 49524185280, sha256: 'acaa1922b5c5ec587179a7781ae1d144a985b7929406e9a21c4d59dc0a594c8d' },
       { path: 'UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00002-of-00002.gguf', bytes: 3858659584, sha256: 'c874ab8b2eac25887ac94889ef1bf966f91945e35f107f020d1f1b84b94ff5c4' },
     ],
   },
-  { ...NEMO, id: 'eyes', eyes: true, label: 'Vision', note: '3.4 GB · lets the model see pictures', dir: 'eyes', files: [{ path: 'mmproj-BF16.gguf', bytes: 3375479264, sha256: '6bbdcc3e5c69bc909d19fbd9f7eaaf35096018354398ec723198d932b0b1087b' }] },
+  { ...NEMO, id: 'eyes', eyes: true, label: t("Vision"), note: t("3.4 GB · lets the model see pictures"), dir: 'eyes', files: [{ path: 'mmproj-BF16.gguf', bytes: 3375479264, sha256: '6bbdcc3e5c69bc909d19fbd9f7eaaf35096018354398ec723198d932b0b1087b' }] },
   { ...NEMO, ...NANO_DRAFT },
-  { ...MUSE, id: 'ud_iq2_xxs', label: 'UD-IQ2_XXS', note: 'UD-IQ2_XXS from Unsloth', dir: 'unsloth-UD-IQ2_XXS', files: [{ path: 'Muse-Glimmer-1.5-30B-UD-IQ2_XXS.gguf', bytes: 10740580128, sha256: 'e47bd96abd79f277b86a73869b8cdcd29236b8a3a292940aff608cf5ea921339' }] },
-  { ...MUSE, id: 'ud_iq3_xxs', label: 'UD-IQ3_XXS', note: 'UD-IQ3_XXS from Unsloth', dir: 'unsloth-UD-IQ3_XXS', files: [{ path: 'Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf', bytes: 13124419872, sha256: '918bf98a2073289dae48e07bfcd3de764140a68ae1fda41e472cc99328ad4de1' }] },
-  { ...MUSE, id: 'ud_q4_k_xl', label: 'UD-Q4_K_XL', note: 'UD-Q4_K_XL from Unsloth', dir: 'unsloth-UD-Q4_K_XL', files: [{ path: 'Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf', bytes: 15686273120, sha256: '638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa' }] },
-  { ...MUSE, id: 'q8_0', label: 'Q8_0', note: 'Q8_0 from Unsloth', dir: 'unsloth-Q8_0', files: [{ path: 'Muse-Glimmer-1.5-30B-Q8_0.gguf', bytes: 29612982336, sha256: '3ecb6a111c87cd1ebf51898b2f5472d2d4faeb639ca9dfa058d34fac19a3e77f' }] },
-  { ...MUSE, id: 'eyes', eyes: true, label: 'Vision', note: '2.1 GB · lets the model see pictures', dir: 'eyes', files: [{ path: 'mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf', bytes: 2055298080, sha256: 'c4710bf65bd1434e801932207a8912944b0b00153c748949fd76b266f7e5eb48' }] },
+  { ...MUSE, id: 'ud_iq2_xxs', label: t("UD-IQ2_XXS"), note: t("UD-IQ2_XXS from Unsloth"), dir: 'unsloth-UD-IQ2_XXS', files: [{ path: 'Muse-Glimmer-1.5-30B-UD-IQ2_XXS.gguf', bytes: 10740580128, sha256: 'e47bd96abd79f277b86a73869b8cdcd29236b8a3a292940aff608cf5ea921339' }] },
+  { ...MUSE, id: 'ud_iq3_xxs', label: t("UD-IQ3_XXS"), note: t("UD-IQ3_XXS from Unsloth"), dir: 'unsloth-UD-IQ3_XXS', files: [{ path: 'Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf', bytes: 13124419872, sha256: '918bf98a2073289dae48e07bfcd3de764140a68ae1fda41e472cc99328ad4de1' }] },
+  { ...MUSE, id: 'ud_q4_k_xl', label: t("UD-Q4_K_XL"), note: t("UD-Q4_K_XL from Unsloth"), dir: 'unsloth-UD-Q4_K_XL', files: [{ path: 'Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf', bytes: 15686273120, sha256: '638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa' }] },
+  { ...MUSE, id: 'q8_0', label: 'Q8_0', note: t("Q8_0 from Unsloth"), dir: 'unsloth-Q8_0', files: [{ path: 'Muse-Glimmer-1.5-30B-Q8_0.gguf', bytes: 29612982336, sha256: '3ecb6a111c87cd1ebf51898b2f5472d2d4faeb639ca9dfa058d34fac19a3e77f' }] },
+  { ...MUSE, id: 'eyes', eyes: true, label: t("Vision"), note: t("2.1 GB · lets the model see pictures"), dir: 'eyes', files: [{ path: 'mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf', bytes: 2055298080, sha256: 'c4710bf65bd1434e801932207a8912944b0b00153c748949fd76b266f7e5eb48' }] },
   { ...MUSE, ...MUSE_DRAFT },
 );
 
@@ -202,8 +203,8 @@ const LEX = 'https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21
 VARIANTS.push({
   model: 'kokoro',
   id: 'v1',
-  label: 'Narrator voices',
-  note: '340 MB · US and UK, male and female, for videos',
+  label: t("Narrator voices"),
+  note: t("340 MB · US and UK, male and female, for videos"),
   repo: 'hexgrad/Kokoro-82M',
   revision: 'f3ff3571791e39611d31c381e3a41a3af07b4987',
   dir: 'v1',
@@ -223,8 +224,8 @@ const DEEPSEEK = 'https://github.com/LocalMaxxer/LocalMaxxer/releases/download/v
 VARIANTS.push({
   model: 'deepseek-v4.1-flash',
   id: 'ud_iq1_s',
-  label: 'UD-IQ1_S',
-  note: 'UD-IQ1_S from Unsloth',
+  label: t("UD-IQ1_S"),
+  note: t("UD-IQ1_S from Unsloth"),
   repo: 'unsloth/DeepSeek-V4.1-Flash-1214-GGUF',
   revision: 'd84dcdef7b153330554f89c54070152486b12b8f',
   dir: 'unsloth-UD-IQ1_S',
@@ -297,7 +298,7 @@ const POLL_MS = 500;
 const SILENT_MS = 15_000;
 const STOP_MS = 12_000;
 const BLOCK = 4 << 20;
-const STOPPED = 'The download stopped by itself. Press Try again to go on where it left off.';
+const STOPPED = t("The download stopped by itself. Press Try again to go on where it left off.");
 
 const key = (v: VariantSpec) => `${v.model}/${v.id}`;
 const total = (v: VariantSpec) => v.files.reduce((s, f) => s + f.bytes, 0);
@@ -414,7 +415,7 @@ export class Downloads extends EventEmitter {
   private async traces(dir: string, names: string[]): Promise<{ files: string[]; empty: string[] }> {
     const files = new Set<string>();
     for (const n of names) for (const end of ENDS) files.add(path.join(dir, n + end));
-    if (ownManifest(await fsp.readFile(path.join(dir, 'manifest.json'), 'utf8').catch(() => ''))) for (const n of ['manifest.json', 'manifest.json.tmp', 'manifest.json.new']) files.add(path.join(dir, n));
+    if (ownManifest(await fsp.readFile(path.join(dir, 'manifest.json'), 'utf8').catch(() => ''))) for (const n of ['manifest.json', 'manifest.json.tmp', t("manifest.json.new")]) files.add(path.join(dir, n));
     for (const n of await fsp.readdir(dir).catch(() => [] as string[])) if (MADE.test(n)) files.add(path.join(dir, n));
     const pack = path.join(dir, 'dense');
     const packed = names.includes('drafter.bin') ? await fsp.readdir(pack).catch(() => [] as string[]) : [];
@@ -506,7 +507,7 @@ export class Downloads extends EventEmitter {
     for (const [i, p] of v.from!.entries()) {
       if ((await size(p)) === v.files[i].bytes) continue;
       s.status = 'error';
-      s.error = 'The file is not where it was, or it was changed.';
+      s.error = t("The file is not where it was, or it was changed.");
       return s;
     }
     const place = path.join(this.dirOf(v), 'place.json');
@@ -774,7 +775,7 @@ export class Downloads extends EventEmitter {
     }
     if (failed) {
       s.status = 'error';
-      s.error = 'Some files are still in use. Turn the model off, then try again.';
+      s.error = t("Some files are still in use. Turn the model off, then try again.");
     }
     this.tell(s);
   }

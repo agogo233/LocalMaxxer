@@ -164,6 +164,8 @@ export interface LmxBridge {
   blobPut(id: string, data: string): Promise<boolean>;
   blobGet(id: string): Promise<string | null>;
   blobDrop(ids: string[]): Promise<boolean>;
+  lang(): Promise<'en' | 'zh'>;
+  setLang(l: 'en' | 'zh'): Promise<boolean>;
 }
 
 export interface AgentSettings {

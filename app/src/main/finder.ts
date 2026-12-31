@@ -4,6 +4,7 @@ import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import type { VariantSpec } from './downloads';
 import { drafterOf, eyesIn, Fits, hasEyes, headerFile, quantVariants, repoListing, RepoListing } from './hub';
+import { t } from './i18n';
 
 const HUB = 'https://huggingface.co';
 const AGENT = { 'User-Agent': 'LocalMaxxer' };
@@ -73,9 +74,9 @@ export type Look = { hits: Found[]; note?: string } | { open: string; pick?: str
 
 export async function getJson<T>(url: string): Promise<T> {
   const r = await net.fetch(url, { headers: { ...AGENT, Accept: 'application/json' }, credentials: 'omit' });
-  if (r.status === 401 || r.status === 404) throw new Error('This model was not found on Hugging Face. It may be private or removed.');
-  if (r.status === 403) throw new Error('This model asks for an account on Hugging Face, so it cannot be downloaded here.');
-  if (r.status === 429) throw new Error('Hugging Face asks to slow down. Try again in a few minutes.');
+  if (r.status === 401 || r.status === 404) throw new Error(t("This model was not found on Hugging Face. It may be private or removed."));
+  if (r.status === 403) throw new Error(t("This model asks for an account on Hugging Face, so it cannot be downloaded here."));
+  if (r.status === 429) throw new Error(t("Hugging Face asks to slow down. Try again in a few minutes."));
   if (!r.ok) throw new Error(`Hugging Face answered with an error (${r.status}). Try again in a moment.`);
   return (await r.json()) as T;
 }
@@ -130,7 +131,7 @@ export function pretty(repo: string): string {
   let n = repo.split('/')[1] ?? repo;
   n = n.replace(/[-_.]?(i1-)?GGUF.*$/i, '').replace(/^[A-Za-z0-9.]+_(?=[A-Z])/, '');
   n = n.replace(/[-_](?:UD|imatrix|quantized|quants?)$/i, '').replace(/[-_]+/g, ' ').trim();
-  return n.replace(/\bNemoChonk(?! \d+B.*Mistral)\b/i, /mistral/i.test(n) ? '' : 'Mistral 5').replace(/\s+/g, ' ').trim().replace(/\b(\d+(?:\.\d+)?)b\b/g, '$1B').slice(0, 64);
+  return n.replace(/\bNemoChonk(?! \d+B.*Mistral)\b/i, /mistral/i.test(n) ? '' : t("Mistral 5")).replace(/\s+/g, ' ').trim().replace(/\b(\d+(?:\.\d+)?)b\b/g, '$1B').slice(0, 64);
 }
 
 const base = (r: Row): string => {
@@ -141,7 +142,7 @@ const base = (r: Row): string => {
 const ALIAS: [RegExp, string][] = [[/mistral\s*(small\s*)?5|mistral\s*nano/i, 'NemoChonk']];
 
 const KNOWN: [RegExp, string][] = [
-  [/qwen|qwq/i, 'Qwen'], [/gemma/i, 'google'], [/muse|llama/i, 'meta-models'], [/nemochonk|mistral|ministral|devstral|magistral/i, 'mistralai'], [/lfm/i, 'LiquidAI'], [/deepseek/i, 'deepseek-ai'], [/gpt-oss/i, 'openai'], [/phi-?\d/i, 'microsoft'], [/glm/i, 'zai-org'], [/granite/i, 'ibm-granite'], [/smollm/i, 'HuggingFaceTB'], [/nemotron/i, 'nvidia'], [/minicpm/i, 'openbmb'], [/kimi/i, 'moonshotai'], [/minimax/i, 'MiniMaxAI'], [/hunyuan|hy-?mt|hy-?v/i, 'tencent'], [/olmo/i, 'allenai'], [/command|aya/i, 'CohereLabs'], [/exaone/i, 'LGAI-EXAONE'], [/ernie/i, 'baidu'], [/falcon/i, 'tiiuae'],
+  [/qwen|qwq/i, t("Qwen")], [/gemma/i, 'google'], [/muse|llama/i, 'meta-models'], [/nemochonk|mistral|ministral|devstral|magistral/i, 'mistralai'], [/lfm/i, t("LiquidAI")], [/deepseek/i, 'deepseek-ai'], [/gpt-oss/i, 'openai'], [/phi-?\d/i, 'microsoft'], [/glm/i, 'zai-org'], [/granite/i, 'ibm-granite'], [/smollm/i, t("HuggingFaceTB")], [/nemotron/i, 'nvidia'], [/minicpm/i, 'openbmb'], [/kimi/i, 'moonshotai'], [/minimax/i, t("MiniMaxAI")], [/hunyuan|hy-?mt|hy-?v/i, 'tencent'], [/olmo/i, 'allenai'], [/command|aya/i, t("CohereLabs")], [/exaone/i, t("LGAI-EXAONE")], [/ernie/i, 'baidu'], [/falcon/i, 'tiiuae'],
 ];
 export const makerOf = (repo: string, from: string): string => KNOWN.find(([re]) => re.test(repo))?.[1] ?? (from || repo).split('/')[0];
 
@@ -224,9 +225,9 @@ export async function look(raw: string, kind: string): Promise<Look> {
       const rows = await fetchList(`&filter=${encodeURIComponent(`base_model:quantized:${repo}`)}`, 40);
       if (rows.length) return { hits: rows, note: `Versions of ${repo.split('/')[1]} that run here` };
       const again = await fetchList(`&search=${encodeURIComponent(repo.split('/')[1])}`, 40);
-      return again.length ? { hits: again, note: `Versions of ${repo.split('/')[1]} that run here` } : { error: 'This model has no version yet that runs on a normal computer (GGUF).' };
+      return again.length ? { hits: again, note: `Versions of ${repo.split('/')[1]} that run here` } : { error: t("This model has no version yet that runs on a normal computer (GGUF).") };
     }
-    if (/^https?:/i.test(q)) return { error: 'This link does not point to a model on Hugging Face.' };
+    if (/^https?:/i.test(q)) return { error: t("This link does not point to a model on Hugging Face.") };
     const search = q ? `&search=${encodeURIComponent(q)}` : '';
     let rows: Found[];
     if (kind === 'free' && !FREE.test(q)) rows = join(await Promise.all(['uncensored', 'abliterated', 'heretic'].map((w) => fetchList(`&search=${encodeURIComponent(`${q} ${w}`.trim())}`, 60))));
@@ -237,7 +238,7 @@ export async function look(raw: string, kind: string): Promise<Look> {
     if (!rows.length && q.includes(' ')) rows = await fetchList(`&search=${encodeURIComponent(q.replace(/\s+/g, '-'))}`, 60, true);
     return { hits: rows.slice(0, 60) };
   } catch (e) {
-    return { error: e instanceof Error ? (/net::|fetch/i.test(e.message) ? 'Hugging Face cannot be reached. Check your internet connection.' : e.message) : String(e) };
+    return { error: e instanceof Error ? (/net::|fetch/i.test(e.message) ? t("Hugging Face cannot be reached. Check your internet connection.") : e.message) : String(e) };
   }
 }
 
@@ -274,7 +275,7 @@ export function face(name: string, dir: string): Promise<string | null> {
 async function head(repo: string, sha: string, file: string, bytes: number, to: string): Promise<void> {
   const url = `${HUB}/${repo}/resolve/${sha}/${file.split('/').map(encodeURIComponent).join('/')}`;
   const r = await net.fetch(url, { headers: { ...AGENT, Range: `bytes=0-${bytes - 1}` }, credentials: 'omit' });
-  if (r.status === 401 || r.status === 403) throw new Error('This model asks for an account on Hugging Face, so it cannot be downloaded here.');
+  if (r.status === 401 || r.status === 403) throw new Error(t("This model asks for an account on Hugging Face, so it cannot be downloaded here."));
   if (!r.ok) throw new Error(`Hugging Face answered with an error (${r.status}). Try again in a moment.`);
   await fsp.writeFile(to, Buffer.from(await r.arrayBuffer()));
 }
@@ -354,7 +355,7 @@ export async function openRepo(repo: string, tmp: string, ask: Ask): Promise<Ope
   const model = idFor(repo);
   const [meta, listing] = await Promise.all([getJson<Row>(`${HUB}/api/models/${repo}?${FIELDS}`), repoListing(repo)]);
   const specs = quantVariants(model, listing);
-  if (!specs.length) throw new Error('This page holds no version that runs here (GGUF).');
+  if (!specs.length) throw new Error(t("This page holds no version that runs here (GGUF)."));
   const bytesOf = (v: VariantSpec) => v.files.reduce((s, f) => s + f.bytes, 0);
   const plain = specs.filter((v) => /Q[45]_K|Q8_0|IQ4/i.test(v.id));
   const probe = (plain.length ? plain : specs).sort((a, b) => a.files.length - b.files.length || bytesOf(a) - bytesOf(b))[0];
@@ -378,7 +379,7 @@ export async function openRepo(repo: string, tmp: string, ask: Ask): Promise<Ope
   } finally {
     for (const p of paths) fs.rm(p, { force: true }, () => {});
   }
-  if (!got) throw new Error(/unknown type/i.test(error) ? 'These files use a number format that does not run here yet.' : error || 'The model could not be checked.');
+  if (!got) throw new Error(/unknown type/i.test(error) ? t("These files use a number format that does not run here yet.") : error || t("The model could not be checked."));
   const each = got.each as Forecast[];
   const versions = specs.map((v, i): Version => {
     const quant = v.id.slice(v.id.indexOf('-') + 1).replace(/^[^-]*?-(?=(UD-)?I?Q\d|BF16|F16|F32)/, '');

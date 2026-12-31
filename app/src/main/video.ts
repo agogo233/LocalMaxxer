@@ -5,6 +5,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Readable } from 'node:stream';
 import { showLine, syntaxProblem } from './scriptCheck';
+import { t } from './i18n';
 
 const RUNNER_FILES: Record<string, string> = {
   '/video.html': 'text/html; charset=utf-8',
@@ -14,7 +15,7 @@ const RUNNER_FILES: Record<string, string> = {
   '/js/videoCheck.js': 'text/javascript; charset=utf-8',
   '/js/videoAudio.js': 'text/javascript; charset=utf-8',
 };
-const RUNNER_CSP = "default-src 'none'; script-src 'self' 'unsafe-eval'; img-src blob: data:; media-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+const RUNNER_CSP = "default-src 'none'; script-src 'self' 'unsafe-eval'; img-src blob: data:; media-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
 const ASSET_TYPES: Record<string, string> = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.bmp': 'image/bmp',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.opus': 'audio/ogg',
@@ -25,7 +26,7 @@ const MAX_SCRIPT = 600_000;
 const MAX_ASSET = 80 * 1024 * 1024;
 const START_LIMIT_MS = 30_000;
 const IDLE_LIMIT_MS = 90_000;
-const NOT_THE_SCRIPT = 'The script is fine and was not even read, so do not change it. Render it once more. If that fails too, tell the user that the video renderer of the app did not start.';
+const NOT_THE_SCRIPT = "The script is fine and was not even read, so do not change it. Render it once more. If that fails too, tell the user that the video renderer of the app did not start."
 const TOTAL_LIMIT_MS = 20 * 60_000;
 
 interface RunResult {
@@ -127,7 +128,7 @@ export class VideoMaker {
     ipcMain.handle('lmxv:frame', async (e, i: unknown) => {
       const r = this.jobs.get(e.sender.id)?.raw;
       const n = Number(i);
-      if (!r || !Number.isInteger(n) || n < 0 || n >= r.frames) return { error: 'no such frame' };
+      if (!r || !Number.isInteger(n) || n < 0 || n >= r.frames) return { error: t("no such frame") };
       const size = r.width * r.height * 3;
       let fh: fs.FileHandle | null = null;
       try {
@@ -136,7 +137,7 @@ export class VideoMaker {
         await fh.read(buf, 0, size, n * size);
         return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + size) as ArrayBuffer };
       } catch {
-        return { error: 'the frame could not be read' };
+        return { error: t("the frame could not be read") };
       } finally {
         await fh?.close();
       }
@@ -144,7 +145,7 @@ export class VideoMaker {
     ipcMain.handle('lmxv:read', (e, name: unknown) => this.readAsset(e.sender.id, name));
     ipcMain.handle('lmxv:speak', (e, req: unknown) => this.speak(e.sender.id, req));
     ipcMain.on('lmxv:progress', (e, p: unknown) => this.jobs.get(e.sender.id)?.touch(Number(p) || 0));
-    ipcMain.handle('lmxv:done', (e, r: unknown) => {
+    ipcMain.handle(t("lmxv:done"), (e, r: unknown) => {
       this.jobs.get(e.sender.id)?.resolve(r as RunResult);
     });
   }
@@ -154,7 +155,7 @@ export class VideoMaker {
     const type = url.host === 'render' ? RUNNER_FILES[url.pathname] : undefined;
     const lost = () => {
       if (/\.js$/.test(url.pathname)) for (const j of this.jobs.values()) j.missing(url.pathname.split('/').pop() ?? '');
-      return new Response('not found', { status: 404 });
+      return new Response(t("not found"), { status: 404 });
     };
     if (!type) return lost();
     try {
@@ -167,20 +168,20 @@ export class VideoMaker {
 
   private async readAsset(id: number, name: unknown): Promise<{ data: ArrayBuffer; type: string } | { error: string }> {
     const j = this.jobs.get(id);
-    if (!j) return { error: 'no render in progress' };
-    if (typeof name !== 'string' || !name.trim()) return { error: 'no file name given' };
+    if (!j) return { error: t("no render in progress") };
+    if (typeof name !== 'string' || !name.trim()) return { error: t("no file name given") };
     const p = path.resolve(j.dir, name.trim());
-    if (!inside(j.workspace, p) && !inside(j.dir, p)) return { error: 'only files inside the working folder can be used' };
+    if (!inside(j.workspace, p) && !inside(j.dir, p)) return { error: t("only files inside the working folder can be used") };
     const type = ASSET_TYPES[path.extname(p).toLowerCase()];
-    if (!type) return { error: 'only images (png, jpg, webp, gif, svg) and audio (mp3, wav, ogg, m4a, flac) can be used' };
+    if (!type) return { error: t("only images (png, jpg, webp, gif, svg) and audio (mp3, wav, ogg, m4a, flac) can be used") };
     try {
       const st = await fs.stat(p);
-      if (!st.isFile()) return { error: 'not a file' };
-      if (st.size > MAX_ASSET) return { error: 'the file is larger than 80 MB' };
+      if (!st.isFile()) return { error: t("not a file") };
+      if (st.size > MAX_ASSET) return { error: t("the file is larger than 80 MB") };
       const buf = await fs.readFile(p);
       return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, type };
     } catch {
-      return { error: 'the file does not exist' };
+      return { error: t("the file does not exist") };
     }
   }
 
@@ -208,7 +209,7 @@ export class VideoMaker {
   async serveMedia(rel: string, req: Request): Promise<Response> {
     const tok = rel.replace(/^\/__media\//, '').replace(/\.[a-z0-9]+$/i, '');
     const p = this.tokens.get(tok);
-    if (!p) return new Response('not found', { status: 404 });
+    if (!p) return new Response(t("not found"), { status: 404 });
     const type = MEDIA_TYPES[path.extname(p).toLowerCase()] ?? 'application/octet-stream';
     const rangeHeader = req.headers.get('range');
     if (!rangeHeader) {
@@ -217,7 +218,7 @@ export class VideoMaker {
         const body = Readable.toWeb(fsSync.createReadStream(p)) as unknown as ReadableStream;
         return new Response(body, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(st.size), 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' } });
       } catch {
-        return new Response('not found', { status: 404 });
+        return new Response(t("not found"), { status: 404 });
       }
     }
     try {
@@ -247,7 +248,7 @@ export class VideoMaker {
         },
       });
     } catch {
-      return new Response('not found', { status: 404 });
+      return new Response(t("not found"), { status: 404 });
     }
   }
 
@@ -255,7 +256,7 @@ export class VideoMaker {
 
   private async speak(id: number, req: unknown): Promise<{ lines: { name: string; dur: number; words: [string, number, number][] }[] } | { error: string }> {
     const j = this.jobs.get(id);
-    if (!j) return { error: 'no render in progress' };
+    if (!j) return { error: t("no render in progress") };
     const voice = j.voice ?? 'off';
     if (voice === 'off') return { error: 'off' };
     const lines = (Array.isArray((req as { lines?: unknown })?.lines) ? ((req as { lines: unknown[] }).lines) : []).map((l) => String(l ?? '').slice(0, 600)).slice(0, 80);
@@ -264,7 +265,7 @@ export class VideoMaker {
     try {
       await fs.mkdir(cache, { recursive: true });
     } catch {
-      return { error: 'the narration folder could not be created' };
+      return { error: t("the narration folder could not be created") };
     }
     const keys = lines.map((l) => crypto.createHash('sha1').update(`${voice}|${l}`).digest('hex').slice(0, 16));
     const metas: ({ dur: number; words: [string, number, number][] } | null)[] = await Promise.all(keys.map(async (k) => {
@@ -277,7 +278,7 @@ export class VideoMaker {
     }));
     const todo = keys.map((k, i) => ({ k, i })).filter((x) => !metas[x.i]);
     if (todo.length) {
-      if (!this.speaker) return { error: 'the narrator is not available' };
+      if (!this.speaker) return { error: t("the narrator is not available") };
       const beat = setInterval(() => j.touch(0), 4000);
       try {
         const res = await this.speaker(voice, todo.map((x) => lines[x.i]), todo.map((x) => path.join(cache, `${x.k}.wav`)));
@@ -337,17 +338,17 @@ export class VideoMaker {
       const near = path.join(ws, path.basename(said));
       if (fsSync.existsSync(near)) script = near;
     }
-    const fail = (text: string): VideoToolResult => ({ ok: false, text, title: 'Video not rendered' });
-    if (!SCRIPT_EXT.includes(path.extname(script).toLowerCase())) return fail('Give the path of the .js animation script to render, for example video(action="render", path="intro.js").');
+    const fail = (text: string): VideoToolResult => ({ ok: false, text, title: t("Video not rendered") });
+    if (!SCRIPT_EXT.includes(path.extname(script).toLowerCase())) return fail(t("Give the path of the .js animation script to render, for example video(action=\"render\", path=\"intro.js\")."));
     let text: string;
     try {
       const st = await fs.stat(script);
-      if (st.size > MAX_SCRIPT) return fail('The script is larger than 600 KB. Keep video scripts short.');
+      if (st.size > MAX_SCRIPT) return fail(t("The script is larger than 600 KB. Keep video scripts short."));
       text = await fs.readFile(script, 'utf8');
     } catch {
       return fail(`The script ${path.basename(script)} does not exist. Write it first with the write tool, then render it.`);
     }
-    if (!this.ses) return fail('The video renderer is not ready yet.');
+    if (!this.ses) return fail(t("The video renderer is not ready yet."));
     const problem = syntaxProblem(text);
     if (problem) return fail(problem);
     const dir = path.dirname(script);
@@ -355,7 +356,7 @@ export class VideoMaker {
     const started = Date.now();
     const result = await this.runWindow({ script: text, name: path.basename(script), dir, workspace: ws, size: opts.size, format: opts.format, voice: opts.voice, length: opts.length, sound: opts.sound }, onProgress);
     if (!result.ok || !result.mp4) {
-      const why = result.error ?? 'Rendering failed.';
+      const why = result.error ?? t("Rendering failed.");
       const line = Number(/\(line (\d+)\)/.exec(why)?.[1] ?? 0);
       return fail(line ? `${why}${showLine(text, line)}` : why);
     }
@@ -370,7 +371,7 @@ export class VideoMaker {
     const info: VideoInfo = { path: out, name: path.basename(out), script, thumb, width: result.width ?? 0, height: result.height ?? 0, fps: result.fps ?? 0, duration: result.duration ?? 0, bytes, codec: result.codec ?? '', audio: !!result.audio, created: Date.now() };
     const secs = ((result.ms ?? Date.now() - started) / 1000).toFixed(1);
     const warn = result.warnings?.length ? ` Notes: ${result.warnings.join(' ')}` : '';
-    const model = `Rendered ${info.name}: ${info.duration.toFixed(1)} s, ${info.width}×${info.height}, ${info.fps} fps, ${info.codec}${info.audio ? ' with sound' : ', no sound'}, ${human(bytes)}, in ${secs} s. It is open in the player for the user.${warn}`;
+    const model = `Rendered ${info.name}: ${info.duration.toFixed(1)} s, ${info.width}×${info.height}, ${info.fps} fps, ${info.codec}${info.audio ? t(" with sound") : t(", no sound")}, ${human(bytes)}, in ${secs} s. It is open in the player for the user.${warn}`;
     const shots = result.sheet ? await this.saveSheet(result.sheet) : [];
     return { ok: true, text: model, model, title: `Rendered ${info.name}`, path: out, video: info, shots };
   }
@@ -404,10 +405,10 @@ export class VideoMaker {
   }
 
   async encodeRaw(clip: RawClip, out: string, prompt: string, onProgress: (p: number) => void): Promise<{ ok: true; video: VideoInfo } | { ok: false; error: string }> {
-    if (!this.ses) return { ok: false, error: 'The video encoder is not ready yet.' };
+    if (!this.ses) return { ok: false, error: t("The video encoder is not ready yet.") };
     const dir = path.dirname(clip.raw);
     const result = await this.runWindow({ script: '', name: path.basename(out), dir, workspace: dir, raw: clip }, onProgress);
-    if (!result.ok || !result.mp4) return { ok: false, error: result.error ?? 'The video could not be encoded.' };
+    if (!result.ok || !result.mp4) return { ok: false, error: result.error ?? t("The video could not be encoded.") };
     try {
       await fs.mkdir(path.dirname(out), { recursive: true });
       await fs.writeFile(out, Buffer.from(result.mp4));
@@ -444,8 +445,8 @@ export class VideoMaker {
             done({ ok: false, error: `The video renderer did not start${hint ? ` (${hint})` : ''}. ${NOT_THE_SCRIPT}` });
             return;
           }
-          if (Date.now() - last > IDLE_LIMIT_MS) done({ ok: false, error: 'Rendering stopped responding. draw() may contain an endless loop or be far too slow; simplify it and render again.' });
-          else if (Date.now() - started > TOTAL_LIMIT_MS) done({ ok: false, error: 'Rendering took longer than 20 minutes and was stopped. Make the video shorter or simpler.' });
+          if (Date.now() - last > IDLE_LIMIT_MS) done({ ok: false, error: t("Rendering stopped responding. draw() may contain an endless loop or be far too slow; simplify it and render again.") });
+          else if (Date.now() - started > TOTAL_LIMIT_MS) done({ ok: false, error: t("Rendering took longer than 20 minutes and was stopped. Make the video shorter or simpler.") });
         }, 1000);
         win.webContents.on('preload-error', (_e, _p, err) => { hint ||= err.message.slice(0, 200); });
         win.webContents.on('console-message', (d) => { if (!ready && d.level === 'error') hint ||= d.message.slice(0, 200); });

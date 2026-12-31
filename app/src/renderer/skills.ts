@@ -1,6 +1,7 @@
 import { h, icon } from './dom.js';
 import { pixelArt } from './empty.js';
 import { Skill } from './api.js';
+import { t } from './i18n.js';
 
 export const MAX_ACTIVE = 8;
 const SHARE = 0.35;
@@ -28,11 +29,11 @@ export function createSkills(deps: SkillDeps) {
   let query = '';
   let importing = false;
 
-  const btn = h('button', { class: 'ctl-icon off sk-btn', type: 'button', 'data-tip': 'Skills', 'aria-label': 'Skills', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('book', 17)) as HTMLButtonElement;
-  const menu = h('div', { class: 'ipop-menu sk-menu hidden', role: 'dialog', 'aria-label': 'Skills' });
+  const btn = h('button', { class: 'ctl-icon off sk-btn', type: 'button', 'data-tip': t("Skills"), 'aria-label': t("Skills"), 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('book', 17)) as HTMLButtonElement;
+  const menu = h('div', { class: 'ipop-menu sk-menu hidden', role: 'dialog', 'aria-label': t("Skills") });
   const wrap = h('div', { class: 'ipop sk-wrap' }, btn, menu);
   const dim = h('div', { class: 'pop-dim' });
-  const search = h('input', { class: 'sk-search-input', type: 'text', placeholder: 'Search skills', spellcheck: 'false' }) as HTMLInputElement;
+  const search = h('input', { class: 'sk-search-input', type: 'text', placeholder: t("Search skills"), spellcheck: 'false' }) as HTMLInputElement;
   const searchRow = h('div', { class: 'sk-search' }, icon('search', 14), search);
   const list = h('div', { class: 'sk-list' });
   const foot = h('div', { class: 'sk-foot' });
@@ -47,7 +48,7 @@ export function createSkills(deps: SkillDeps) {
 
   function toggle(s: Skill) {
     if (deps.locked()) {
-      deps.toast('Wait for the answer to finish, then change the skills.');
+      deps.toast(t("Wait for the answer to finish, then change the skills."));
       return;
     }
     const cur = active();
@@ -59,7 +60,7 @@ export function createSkills(deps: SkillDeps) {
 
   async function remove(s: Skill) {
     if (!(await window.lmx.skillRemove(s.id))) {
-      deps.toast('That skill could not be removed.');
+      deps.toast(t("That skill could not be removed."));
       return;
     }
     if (deps.picked().includes(s.id)) deps.pick(deps.picked().filter((x) => x !== s.id));
@@ -73,7 +74,7 @@ export function createSkills(deps: SkillDeps) {
     const found = all.filter((s) => !q || `${s.name} ${s.description}`.toLowerCase().includes(q));
     searchRow.classList.toggle('hidden', all.length < 5);
     if (!all.length) {
-      list.replaceChildren(h('div', { class: 'sk-empty' }, h('div', { class: 'blank-art' }, pixelArt('skill') as unknown as Node), h('b', null, 'No skills yet'), h('span', null, 'A skill is a text file that teaches the AI how to do something, like writing in your style or following a checklist.')));
+      list.replaceChildren(h('div', { class: 'sk-empty' }, h('div', { class: 'blank-art' }, pixelArt('skill') as unknown as Node), h('b', null, t("No skills yet")), h('span', null, t("A skill is a text file that teaches the AI how to do something, like writing in your style or following a checklist."))));
     } else if (!found.length) {
       list.replaceChildren(h('div', { class: 'sk-empty' }, h('span', null, `Nothing matches “${query.trim()}”.`)));
     } else {
@@ -90,14 +91,14 @@ export function createSkills(deps: SkillDeps) {
     }
     const sum = all.filter((s) => on.includes(s.id)).reduce((n, s) => n + s.tokens, 0);
     foot.replaceChildren(
-      h('span', { class: 'sk-sum' }, on.length ? `${on.length} on · ${tokens(sum)}` : 'None on in this chat'),
-      h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => openImport() }, icon('plus', 14), 'Import skill'),
+      h('span', { class: 'sk-sum' }, on.length ? `${on.length} on · ${tokens(sum)}` : t("None on in this chat")),
+      h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => openImport() }, icon('plus', 14), t("Import skill")),
     );
   }
 
   function sync() {
     const on = active();
-    const tip = on.length === 0 ? 'Skills' : on.length === 1 ? `Skill: ${all.find((s) => s.id === on[0])?.name ?? 'on'}` : `Skills: ${on.length} on`;
+    const tip = on.length === 0 ? t("Skills") : on.length === 1 ? `Skill: ${all.find((s) => s.id === on[0])?.name ?? 'on'}` : `Skills: ${on.length} on`;
     btn.setAttribute('data-tip', tip);
     btn.setAttribute('aria-label', tip);
     btn.classList.toggle('on', on.length > 0);
@@ -124,7 +125,7 @@ export function createSkills(deps: SkillDeps) {
   function open() {
     query = '';
     search.value = '';
-    menu.replaceChildren(h('div', { class: 'ipop-title' }, 'Skills in this chat'), searchRow, list, foot);
+    menu.replaceChildren(h('div', { class: 'ipop-title' }, t("Skills in this chat")), searchRow, list, foot);
     menu.classList.remove('hidden');
     wrap.classList.add('open');
     btn.setAttribute('aria-expanded', 'true');
@@ -158,11 +159,11 @@ export function createSkills(deps: SkillDeps) {
     };
     const drop = h('button', { class: 'sk-drop', type: 'button', onclick: () => void window.lmx.skillPick().then((p) => { if (p?.length) void load(p); }) },
       h('span', { class: 'sk-drop-ic' }, icon('file', 22)),
-      h('b', null, 'Choose a skill file'),
-      h('span', null, 'or drop a .md file here'),
+      h('b', null, t("Choose a skill file")),
+      h('span', null, t("or drop a .md file here")),
     );
     const fail = h('div', { class: 'sk-fail hidden' });
-    const start = () => body.replaceChildren(drop, fail, h('p', { class: 'sk-note' }, 'A skill tells the AI what to do, so only import files from people you trust. Skills work with every model.'));
+    const start = () => body.replaceChildren(drop, fail, h('p', { class: 'sk-note' }, t("A skill tells the AI what to do, so only import files from people you trust. Skills work with every model.")));
     drop.addEventListener('dragover', (e) => {
       e.preventDefault();
       drop.classList.add('over');
@@ -193,13 +194,13 @@ export function createSkills(deps: SkillDeps) {
       const errors: string[] = [];
       for (let i = 0; i < paths.length; i++) {
         const file = paths[i].split(/[\\/]/).pop() ?? paths[i];
-        name.textContent = paths.length > 1 ? `${file} (${i + 1} of ${paths.length})` : file;
-        at((i + 0.3) / paths.length, 'Reading the file…');
+        name.textContent = paths.length > 1 ? t("{0} ({1} of {2})", file, i + 1, paths.length) : file;
+        at((i + 0.3) / paths.length, t("Reading the file…"));
         const [r] = await Promise.all([window.lmx.skillImport(paths[i]), pause(280)]);
-        at((i + 0.8) / paths.length, 'Saving it to your skills…');
+        at((i + 0.8) / paths.length, t("Saving it to your skills…"));
         await pause(220);
         if (r?.skill) added.push(r.skill);
-        else errors.push(`${file}: ${r?.error ?? 'could not be imported.'}`);
+        else errors.push(`${file}: ${r?.error ?? t("could not be imported.")}`);
       }
       busy = false;
       if (!added.length) {
@@ -211,7 +212,7 @@ export function createSkills(deps: SkillDeps) {
       name.textContent = added.length === 1 ? added[0].name : `${added.length} skills`;
       mark.replaceChildren(icon('check', 16));
       mark.classList.add('ok');
-      at(1, 'Imported and turned on for this chat');
+      at(1, t("Imported and turned on for this chat"));
       await refresh();
       if (!deps.locked()) deps.pick([...new Set([...active(), ...added.map((s) => s.id)])].slice(0, MAX_ACTIVE));
       sync();
@@ -222,8 +223,8 @@ export function createSkills(deps: SkillDeps) {
 
     start();
     const back = h('div', { class: 'modal-back' }, h('div', { class: 'modal sk-imp' },
-      h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Close', onclick: done }, icon('close', 15)),
-      h('div', { class: 'sk-imp-head' }, h('h3', null, 'Import a skill')),
+      h('button', { class: 'modal-x', type: 'button', 'aria-label': t("Close"), onclick: done }, icon('close', 15)),
+      h('div', { class: 'sk-imp-head' }, h('h3', null, t("Import a skill"))),
       body,
     ));
     document.addEventListener('keydown', key, true);
@@ -249,7 +250,7 @@ export function createSkills(deps: SkillDeps) {
         room -= s.tokens;
         const more = s.extras && canRead ? `\n\nFiles that belong to this skill are in ${s.dir}` : '';
         whole.push(`<skill name="${s.name.replace(/"/g, "'")}">\n${s.text}${more}\n</skill>`);
-      } else later.push(`- ${s.name}: ${s.description || 'no description'} Read it first: ${s.file}`);
+      } else later.push(`- ${s.name}: ${s.description || t("no description")} Read it first: ${s.file}`);
       if (canRead && (!fits || s.extras)) dirs.push(s.dir);
     }
     const parts: string[] = [];

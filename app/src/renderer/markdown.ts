@@ -1,15 +1,16 @@
 import { h, icon } from './dom.js';
 import { highlight } from './highlight.js';
 import { bareCode, bareTable, proseBox, unbox } from './bare.js';
+import { t } from './i18n.js';
 
-export function copyButton(getText: () => string, label = 'Copy'): HTMLButtonElement {
+export function copyButton(getText: () => string, label = t("Copy")): HTMLButtonElement {
   const text = h('span', null, label);
-  const btn = h('button', { class: 'copy-btn', type: 'button', title: 'Copy to clipboard' }, icon('copy', 14), text) as HTMLButtonElement;
+  const btn = h('button', { class: 'copy-btn', type: 'button', title: t("Copy to clipboard") }, icon('copy', 14), text) as HTMLButtonElement;
   let timer: number | undefined;
   btn.addEventListener('click', async (e) => {
     e.stopPropagation();
     const ok = await window.lmx.copy(getText());
-    text.textContent = ok ? 'Copied' : 'Copy failed';
+    text.textContent = ok ? t("Copied") : t("Copy failed");
     btn.classList.toggle('done', ok);
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
@@ -146,7 +147,7 @@ let openPage: ((html: string) => void) | null = null;
 export const onPage = (fn: (html: string) => void): void => { openPage = fn; };
 
 function pageButton(getText: () => string): HTMLElement {
-  return h('button', { class: 'copy-btn', type: 'button', 'data-tip': 'Open in the browser', onclick: (e: Event) => { e.stopPropagation(); openPage?.(getText()); } }, icon('globe', 14), h('span', null, 'Preview'));
+  return h('button', { class: 'copy-btn', type: 'button', 'data-tip': t("Open in the browser"), onclick: (e: Event) => { e.stopPropagation(); openPage?.(getText()); } }, icon('globe', 14), h('span', null, t("Preview")));
 }
 
 export function codeShell(lang: string, getText: () => string): { block: HTMLElement; code: HTMLElement } {

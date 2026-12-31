@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { docPlainText } from './docs.js';
+import { t } from './i18n';
 
 export interface Attachment {
   name: string;
@@ -35,24 +36,24 @@ export function readAttachment(file: string): Attachment {
   try {
     st = fs.statSync(file);
   } catch {
-    return { name, path: file, kind: 'other', size: 0, error: 'File not found' };
+    return { name, path: file, kind: 'other', size: 0, error: t("File not found") };
   }
-  if (!st.isFile()) return { name, path: file, kind: 'other', size: 0, error: 'Folders cannot be attached' };
+  if (!st.isFile()) return { name, path: file, kind: 'other', size: 0, error: t("Folders cannot be attached") };
   const ext = path.extname(file).toLowerCase();
   const base = { name, path: file, size: st.size };
   if (IMG[ext]) {
-    if (st.size > IMG_MAX) return { ...base, kind: 'image', error: 'Image is larger than 25 MB' };
+    if (st.size > IMG_MAX) return { ...base, kind: 'image', error: t("Image is larger than 25 MB") };
     return { ...base, kind: 'image', data: `data:${IMG[ext]};base64,${fs.readFileSync(file).toString('base64')}` };
   }
-  if (st.size > FILE_MAX) return { ...base, kind: 'other', error: 'Too large to read (over 64 MB)' };
+  if (st.size > FILE_MAX) return { ...base, kind: 'other', error: t("Too large to read (over 64 MB)") };
   if (DOC.has(ext)) {
-    const t = docPlainText(file);
-    if (!t) return { ...base, kind: 'doc', error: 'No readable text found in this file' };
-    return { ...base, kind: 'doc', text: t };
+    const plain = docPlainText(file);
+    if (!plain) return { ...base, kind: 'doc', error: t("No readable text found in this file") };
+    return { ...base, kind: 'doc', text: plain };
   }
   const buf = fs.readFileSync(file);
   if (!looksText(buf)) return { ...base, kind: 'other' };
-  let t = buf.toString('utf8');
-  if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
-  return { ...base, kind: 'text', text: t.replace(/\r\n/g, '\n') };
+  let txt = buf.toString('utf8');
+  if (txt.charCodeAt(0) === 0xfeff) txt = txt.slice(1);
+  return { ...base, kind: 'text', text: txt.replace(/\r\n/g, '\n') };
 }

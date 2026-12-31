@@ -1,6 +1,7 @@
 import { DlState } from './api.js';
 import { h, icon } from './dom.js';
 import { items, refresh, watch } from './downloads.js';
+import { t } from './i18n.js';
 
 export interface ImportDeps {
   row(s: DlState): HTMLElement;
@@ -16,9 +17,9 @@ export async function pickModel(file?: string, again?: string): Promise<{ model:
   try {
     const r = await window.lmx.importModel(file, again);
     if (!r) return null;
-    if (!r.ok || !r.model) return { error: r.error ?? 'This file could not be read.' };
+    if (!r.ok || !r.model) return { error: r.error ?? t("This file could not be read.") };
     await refresh();
-    return { model: r.model, name: r.name ?? 'Your model' };
+    return { model: r.model, name: r.name ?? t("Your model") };
   } finally {
     busy = false;
   }
@@ -31,7 +32,7 @@ export function createImport(deps: ImportDeps): HTMLElement {
   const go = async (file?: string) => {
     if (reading) return;
     error = '';
-    reading = file ? file.split(/[\\/]/).pop() ?? 'file' : 'your file';
+    reading = file ? file.split(/[\\/]/).pop() ?? 'file' : t("your file");
     draw();
     const r = await pickModel(file);
     reading = '';
@@ -59,16 +60,16 @@ export function createImport(deps: ImportDeps): HTMLElement {
     zone.classList.toggle('busy', !!reading);
     zone.replaceChildren(
       h('span', { class: 'im-icon' }, reading ? h('span', { class: 'spinner-sm' }) : icon('box', 26)),
-      h('b', null, reading ? 'Reading the file…' : 'Import your own model'),
-      h('span', { class: 'im-sub' }, 'GGUF file. It stays where it is.'),
+      h('b', null, reading ? t("Reading the file…") : t("Import your own model")),
+      h('span', { class: 'im-sub' }, t("GGUF file. It stays where it is.")),
       ...(error ? [h('span', { class: 'im-error' }, icon('alert', 14), error)] : []),
-      h('button', { class: 'btn btn-primary', type: 'button', disabled: !!reading, onclick: () => void go() }, icon('folder', 15), 'Choose file'),
+      h('button', { class: 'btn btn-primary', type: 'button', disabled: !!reading, onclick: () => void go() }, icon('folder', 15), t("Choose file")),
     );
   }
   draw();
   watch(list, () => {
     const mine = imported();
-    list.replaceChildren(...(mine.length ? [h('div', { class: 'm-group' }, 'Imported'), ...mine.map((s) => deps.row(s))] : []));
+    list.replaceChildren(...(mine.length ? [h('div', { class: 'm-group' }, t("Imported")), ...mine.map((s) => deps.row(s))] : []));
   });
   el.append(zone, list);
   return el;

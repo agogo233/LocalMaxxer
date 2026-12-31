@@ -2,6 +2,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { t } from './i18n';
 
 interface LockFile {
   v: 1;
@@ -71,7 +72,7 @@ export class Vault {
   }
 
   private decrypt(buf: Buffer, key: Buffer): Record<string, unknown> {
-    if (buf.subarray(0, 5).toString() !== 'LMXV1') throw new Error('not a LocalMaxxer vault');
+    if (buf.subarray(0, 5).toString() !== 'LMXV1') throw new Error(t("not a LocalMaxxer vault"));
     const iv = buf.subarray(5, 17);
     const tag = buf.subarray(17, 33);
     const d = crypto.createDecipheriv('aes-256-gcm', key, iv);

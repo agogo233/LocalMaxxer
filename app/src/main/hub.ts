@@ -1,10 +1,11 @@
 import { net } from 'electron';
 import type { FileSpec, VariantSpec } from './downloads';
+import { t } from './i18n';
 
 const HUB = 'https://huggingface.co';
 
 async function getJson<T>(url: string): Promise<T> {
-  const r = await net.fetch(url, { headers: { 'User-Agent': 'LocalMaxxer', Accept: 'application/json' }, credentials: 'omit' });
+  const r = await net.fetch(url, { headers: { 'User-Agent': t("LocalMaxxer"), Accept: 'application/json' }, credentials: 'omit' });
   if (!r.ok) throw new Error(`Hugging Face answered ${r.status} for ${url.replace(HUB, '')}`);
   return (await r.json()) as T;
 }
@@ -57,9 +58,9 @@ function bitsOf(q: string): number {
 export function friendly(quant: string): string {
   const b = bitsOf(quant);
   const q = quant.toUpperCase();
-  if (q.includes('F32')) return 'Full precision (F32)';
-  if (q.includes('BF16')) return 'Original weights (BF16)';
-  if (q === 'F16' || q.endsWith('-F16')) return 'Original weights (F16)';
+  if (q.includes('F32')) return t("Full precision (F32)");
+  if (q.includes('BF16')) return t("Original weights (BF16)");
+  if (q === 'F16' || q.endsWith('-F16')) return t("Original weights (F16)");
   return `${b}-bit · ${q}`;
 }
 
@@ -96,7 +97,7 @@ export function drafterOf(model: string, l: RepoListing): VariantSpec | null {
   const list = l.files.filter((f) => /\.gguf$/i.test(f.path) && /dflash/i.test(f.path.split('/').pop() ?? '') && !/-\d{5}-of-\d{5}/.test(f.path) && !/BF16|F16|F32/i.test(f.path)).sort((a, b) => a.bytes - b.bytes);
   const f = list.find((x) => /Q[4-8]/i.test(x.path)) ?? list[0];
   if (!f) return null;
-  return { model, id: 'turbo', drafter: true, label: 'Turbo drafter', note: `${(f.bytes / 1e9).toFixed(1)} GB`, repo: l.repo, revision: l.sha, dir: 'turbo', files: [f] };
+  return { model, id: 'turbo', drafter: true, label: t("Turbo drafter"), note: `${(f.bytes / 1e9).toFixed(1)} GB`, repo: l.repo, revision: l.sha, dir: 'turbo', files: [f] };
 }
 
 const EYES = /(^|[-_/.])mmproj([-_./]|$)/i;
@@ -113,13 +114,13 @@ export async function eyesIn(model: string, l: RepoListing, fits: Fits): Promise
   const url = `${HUB}/${l.repo}/resolve/${l.sha}/${f.path.split('/').map(encodeURIComponent).join('/')}`;
   let known = headers.get(url);
   if (!known) {
-    known = net.fetch(url, { headers: { 'User-Agent': 'LocalMaxxer', Range: 'bytes=0-1048575' }, credentials: 'omit' }).then(async (r) => r.ok && fits(Buffer.from(await r.arrayBuffer())));
+    known = net.fetch(url, { headers: { 'User-Agent': t("LocalMaxxer"), Range: 'bytes=0-1048575' }, credentials: 'omit' }).then(async (r) => r.ok && fits(Buffer.from(await r.arrayBuffer())));
     headers.set(url, known);
     known.catch(() => headers.delete(url));
   }
   if (!(await known)) return null;
   const size = f.bytes >= 1e9 ? `${(f.bytes / 1e9).toFixed(1)} GB` : `${Math.round(f.bytes / 1e6)} MB`;
-  return { model, id: 'eyes', eyes: true, label: 'Vision', note: `${size} · lets the model see pictures`, repo: l.repo, revision: l.sha, dir: 'eyes', files: [f] };
+  return { model, id: 'eyes', eyes: true, label: t("Vision"), note: `${size} · lets the model see pictures`, repo: l.repo, revision: l.sha, dir: 'eyes', files: [f] };
 }
 
 export interface GgufProbe {
@@ -194,7 +195,7 @@ class Reader {
 
 function parseHeader(b: Buffer): GgufProbe | 'more' {
   if (b.length < 24) return 'more';
-  if (b.toString('latin1', 0, 4) !== 'GGUF') throw new Error('not a GGUF file');
+  if (b.toString('latin1', 0, 4) !== 'GGUF') throw new Error(t("not a GGUF file"));
   const r = new Reader(b);
   r.o = 8;
   try {
@@ -228,14 +229,14 @@ function parseHeader(b: Buffer): GgufProbe | 'more' {
 export async function probeGguf(repo: string, revision: string, path: string): Promise<GgufProbe> {
   const url = `${HUB}/${repo}/resolve/${revision}/${path.split('/').map(encodeURIComponent).join('/')}`;
   for (const n of [1 << 20, 4 << 20, 16 << 20]) {
-    const r = await net.fetch(url, { headers: { 'User-Agent': 'LocalMaxxer', Range: `bytes=0-${n - 1}` }, credentials: 'omit' });
+    const r = await net.fetch(url, { headers: { 'User-Agent': t("LocalMaxxer"), Range: `bytes=0-${n - 1}` }, credentials: 'omit' });
     if (!r.ok && r.status !== 206) throw new Error(`Could not read the model header (${r.status})`);
     const b = Buffer.from(await r.arrayBuffer());
     const p = parseHeader(b);
     if (p !== 'more') return p;
     if (b.length < n) break;
   }
-  throw new Error('The model header is too large to check');
+  throw new Error(t("The model header is too large to check"));
 }
 
 export function headerFile(v: VariantSpec): string {

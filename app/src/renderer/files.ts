@@ -1,5 +1,6 @@
 import { Attachment } from './api.js';
 import { h, icon } from './dom.js';
+import { t } from './i18n.js';
 
 export interface FileRef {
   id: string;
@@ -51,7 +52,7 @@ export async function ingest(list: Attachment[]): Promise<FileRef[]> {
     if (a.kind === 'image' && a.data && !a.error) {
       const img = await loadImage(a.data);
       if (!img) {
-        ref.error = 'This image could not be opened';
+        ref.error = t("This image could not be opened");
       } else {
         const big = Math.max(img.naturalWidth, img.naturalHeight) > IMG_SIDE || a.data.length > 600000;
         payload = big ? scaled(img, IMG_SIDE, 0.88) : a.data;
@@ -62,7 +63,7 @@ export async function ingest(list: Attachment[]): Promise<FileRef[]> {
     }
     if (payload !== null) {
       cache.set(ref.id, payload);
-      if (!(await window.lmx.blobPut(ref.id, payload))) ref.error = ref.error ?? 'Could not save this file';
+      if (!(await window.lmx.blobPut(ref.id, payload))) ref.error = ref.error ?? t("Could not save this file");
     }
     out.push(ref);
   }
@@ -114,10 +115,10 @@ export function forModel(text: string, refs: FileRef[], vision: boolean, tools: 
         parts.push(`<image name="${r.name}"${where}>\n(An image is attached, but this model cannot see images.)\n</image>`);
       }
     } else if (r.kind === 'other') {
-      parts.push(`<file name="${r.name}"${where} size="${sizeLabel(r.size)}">\n(Binary file, contents not shown.${tools && r.path ? ' Use your tools on the path if needed.' : ''})\n</file>`);
+      parts.push(`<file name="${r.name}"${where} size="${sizeLabel(r.size)}">\n(Binary file, contents not shown.${tools && r.path ? t(" Use your tools on the path if needed.") : ''})\n</file>`);
     } else {
       const body = cache.get(r.id) ?? '';
-      const more = r.truncated ? `\n… (only the start of this file is shown${tools && r.path ? '; read the rest with your tools' : ''})` : '';
+      const more = r.truncated ? `\n… (only the start of this file is shown${tools && r.path ? t("; read the rest with your tools") : ''})` : '';
       parts.push(`<file name="${r.name}"${where}>\n${body}${more}\n</file>`);
     }
   }
@@ -145,8 +146,8 @@ export async function openPicture(r: FileRef): Promise<void> {
     e.stopPropagation();
     close();
   };
-  const x = h('button', { class: 'pv-x', type: 'button', 'aria-label': 'Close', onclick: close }, icon('close', 18));
-  const box = h('div', { class: 'pv', role: 'dialog', tabindex: '-1', 'aria-modal': 'true', 'aria-label': 'Picture', onclick: (e: Event) => { if (e.target === box) close(); } }, h('img', { class: 'pv-img', src: full, alt: r.name }), x);
+  const x = h('button', { class: 'pv-x', type: 'button', 'aria-label': t("Close"), onclick: close }, icon('close', 18));
+  const box = h('div', { class: 'pv', role: 'dialog', tabindex: '-1', 'aria-modal': 'true', 'aria-label': t("Picture"), onclick: (e: Event) => { if (e.target === box) close(); } }, h('img', { class: 'pv-img', src: full, alt: r.name }), x);
   document.addEventListener('keydown', keys, true);
   document.body.append(box);
   box.focus({ preventScroll: true });
@@ -166,7 +167,7 @@ export function fileChip(r: FileRef, opts: { onRemove?: () => void; onOpen?: () 
     r.thumb ? h('img', { class: 'fchip-thumb', src: r.thumb, alt: '' }) : h('span', { class: 'fchip-ic' }, icon(kindIcon(r), 15)),
     h('span', { class: 'fchip-text', onclick: opts.onOpen ?? null },
       h('span', { class: 'fchip-name' }, r.name),
-      h('span', { class: 'fchip-sub' }, r.error ? 'Could not read' : (opts.note && opts.sub) ?? opts.note ?? (r.kind === 'image' ? 'Image' : sizeLabel(r.size))),
+      h('span', { class: 'fchip-sub' }, r.error ? t("Could not read") : (opts.note && opts.sub) ?? opts.note ?? (r.kind === 'image' ? t("Image") : sizeLabel(r.size))),
     ),
     opts.onRemove ? h('button', { class: 'fchip-x', type: 'button', title: 'Remove', onclick: opts.onRemove }, icon('close', 12)) : null,
   );
