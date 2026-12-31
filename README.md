@@ -30,9 +30,7 @@
 
 <table>
 <tr><th width="170" align="left">Operating&nbsp;system</th><th width="90" align="left">Size</th><th width="520" align="left">Install Instructions</th><th width="110" align="left">Download</th></tr>
-<tr><td><img src="assets/icons/windows.svg" height="16" alt="">&nbsp;<b>Windows</b></td><td>112&nbsp;MB</td><td>Windows 10 or 11. Open it, pick a folder and click <b>Install</b>. No admin rights needed.</td><td><a href="https://github.com/LocalMaxxer/LocalMaxxer/releases/latest/download/LocalMaxxer-Win64-Setup.exe">Download</a></td></tr>
-<tr><td><img src="assets/icons/apple.svg" height="16" alt="">&nbsp;<b>macOS</b></td><td>94&nbsp;MB</td><td>Apple Silicon only (M1 or newer), macOS 13 or newer. Open it and drag LocalMaxxer to <b>Applications</b>. The first time, allow it under <b>System Settings &gt; Privacy &amp; Security &gt; Open Anyway</b>.</td><td><a href="https://github.com/LocalMaxxer/LocalMaxxer/releases/latest/download/LocalMaxxer-macos-arm64.dmg">Download</a></td></tr>
-<tr><td><img src="assets/icons/linux.svg" height="16" alt="">&nbsp;<b>Linux</b></td><td>125&nbsp;MB</td><td>Open a terminal in your Downloads folder and run <code>sh&nbsp;LocalMaxxer-linux-x64.run</code></td><td><a href="https://github.com/LocalMaxxer/LocalMaxxer/releases/latest/download/LocalMaxxer-linux-x64.run">Download</a></td></tr>
+<tr><td><img src="assets/icons/windows.svg" height="16" alt="">&nbsp;<b>Windows</b></td><td>112&nbsp;MB</td><td>Windows 10 or 11. Unzip it, run <code>LocalMaxxer.exe</code> and pick a folder. No admin rights needed.</td><td><a href="https://github.com/LocalMaxxer/LocalMaxxer/releases/latest/download/LocalMaxxer-windows-x64.zip">Download</a></td></tr>
 </table>
 
 ### Terminal Install
@@ -480,13 +478,12 @@ Everything runs on your computer. There's no account, no subscription, and no cl
 <tr><td><b>Permissions</b></td><td>Ask first to approve each action, or Bypass to let it work on its own</td></tr>
 </table>
 
-### Voice, Downloads And Updates
+### Voice, Downloads And Look
 
 <table>
 <tr><th width="200" align="left">Feature</th><th width="690" align="left">What you get</th></tr>
 <tr><td><b>Voice typing</b></td><td>Offline Whisper: Base (148 MB), Small (488 MB) or Large v3 Turbo (574 MB)</td></tr>
 <tr><td><b>Downloads</b></td><td>Pause, resume and retry, and move your models to any folder or drive</td></tr>
-<tr><td><b>Updates</b></td><td>A new version shows up when you open the app. One click installs it</td></tr>
 <tr><td><b>Look</b></td><td>Dark and light, a sidebar that folds away, and a side panel with Tasks, Terminal, Browser and Context</td></tr>
 </table>
 
@@ -587,9 +584,8 @@ Yes, all three. The engine runs on **Vulkan**, so it doesn't need CUDA or ROCm. 
 Yes. LocalMaxxer is **free and open source**. There's no account, no subscription and no usage limit.
 
 ### Does LocalMaxxer Send My Data Anywhere?
-No. Chats, files and bots stay on your computer. LocalMaxxer only goes online in four cases:
+No. Chats, files and bots stay on your computer. LocalMaxxer only goes online in three cases:
 - searching for and downloading a model;
-- looking for a new version when it starts;
 - using web tools you've turned on;
 - loading anything a page you build pulls from the web.
 
@@ -625,7 +621,7 @@ You can move the models to any folder or drive in Settings.
 See [Uninstall](#uninstall). It asks before it deletes your downloaded models and chats, so you can keep them for a reinstall.
 
 ### How Do I Update LocalMaxxer?
-When a new version is out, LocalMaxxer shows it when you open the app. Click **Update**. You can also look yourself under **Settings > Version & Updates**. It works the same on Windows, Mac and Linux, and your models, chats and settings are kept.
+When a new version is out, download the latest build and run it again, or re-run the one-line install command under [Terminal Install](#terminal-install). Your models, chats and settings are kept.
 
 ## Build From Source
 
