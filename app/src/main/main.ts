@@ -91,6 +91,7 @@ interface Settings {
   agentWorkspace?: string;
   maxSpeed?: boolean;
   lang?: 'en' | 'zh';
+  offline?: boolean;
 }
 
 function settingsFile(): string {
@@ -122,11 +123,13 @@ function defaultModelsDir(): string {
 
 let settings: Settings = {};
 const fullSpeed = (): boolean => settings.maxSpeed !== false;
+const isOffline = (): boolean => settings.offline === true;
 const modelsDir = (): string => settings.modelsDir ?? defaultModelsDir();
 const downloads = new Downloads(modelsDir, () => path.join(app.getPath('userData'), 'catalog.json'), {
   home: () => path.join(app.getPath('userData'), 'downloader'),
   engine: () => enginePath(),
   app: () => (app.isPackaged ? process.env.APPIMAGE ?? process.execPath : ''),
+  offline: isOffline,
 });
 
 const MODEL_REPOS: Record<string, { repos?: string[]; query?: string }> = {
@@ -663,6 +666,11 @@ if (!gotLock) {
   app.whenReady().then(() => {
     settings = loadSettings();
     setMainLang(settings.lang ?? 'zh');
+    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, cb) => {
+      const u = details.url;
+      const external = /^https?:\/\//i.test(u) && !/^https?:\/\/(localhost|127\.0\.0\.1|::1)([:/]|$)/i.test(u);
+      cb({ cancel: isOffline() && external });
+    });
     protocol.handle('lmx', serveUI);
     videoMaker.init();
     ipcMain.handle('lmx:mediaUrl', (e, p: unknown) => (fromOurUI(e.senderFrame?.url) && typeof p === 'string' ? videoMaker.mediaUrl(ORIGIN, p) : null));
@@ -785,6 +793,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     ipcMain.handle('lmx:hubSearch', async (e, q: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || typeof q !== 'string' || q.length > 120) return null;
+      if (isOffline()) return { error: t("Networking is off in offline mode. Downloading is disabled.") };
       try {
         return { hits: await hubSearch(q.trim() || t("MoE GGUF")) };
       } catch (err) {
@@ -835,11 +844,12 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
       }
     };
 
-    ipcMain.handle('lmx:look', (e, q: unknown, kind: unknown) => (fromOurUI(e.senderFrame?.url) && typeof q === 'string' && q.length <= 600 ? (!q.trim() && (kind === 'image' || kind === 'video') ? mediaList(kind) : look(q, typeof kind === 'string' ? kind : '')) : null));
-    ipcMain.handle('lmx:face', (e, name: unknown) => (fromOurUI(e.senderFrame?.url) && typeof name === 'string' ? face(name, path.join(app.getPath('userData'), 'model-logos')) : null));
+    ipcMain.handle('lmx:look', (e, q: unknown, kind: unknown) => (isOffline() ? { error: t("Networking is off in offline mode. Downloading is disabled.") } : fromOurUI(e.senderFrame?.url) && typeof q === 'string' && q.length <= 600 ? (!q.trim() && (kind === 'image' || kind === 'video') ? mediaList(kind) : look(q, typeof kind === 'string' ? kind : '')) : null));
+    ipcMain.handle('lmx:face', (e, name: unknown) => (isOffline() ? null : fromOurUI(e.senderFrame?.url) && typeof name === 'string' ? face(name, path.join(app.getPath('userData'), 'model-logos')) : null));
     const openAny = (repo: string, media: unknown) => (media === 'image' || media === 'video' ? openMedia(repo, media) : openRepo(repo, tmpDir(), asked));
     ipcMain.handle('lmx:openRepo', async (e, repo: unknown, media: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || typeof repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
+      if (isOffline()) return { error: t("Networking is off in offline mode. Downloading is disabled.") };
       try {
         const o = await openAny(repo, media);
         return { info: o.info, versions: o.versions, downloads: o.downloads, likes: o.likes, free: o.free };
@@ -849,6 +859,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
     });
     ipcMain.handle('lmx:getModel', async (e, repo: unknown, variant: unknown, media: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || typeof repo !== 'string' || typeof variant !== 'string') return { ok: false, error: 'bad request' };
+      if (isOffline()) return { ok: false, error: t("Networking is off in offline mode. Downloading is disabled.") };
       try {
         const o = await openAny(repo, media);
         const v = o.specs.find((x) => x.id === variant);
@@ -886,6 +897,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     ipcMain.handle('lmx:hubRepo', async (e, repo: unknown, model: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || typeof repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
+      if (isOffline()) return null;
       const id = typeof model === 'string' && model ? model : hfModelId(repo);
       try {
         const info = await repoInfo(repo, id);
@@ -901,6 +913,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     ipcMain.handle('lmx:hubAdd', async (e, repo: unknown, variant: unknown, model: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || typeof repo !== 'string' || typeof variant !== 'string') return { ok: false, error: 'bad request' };
+      if (isOffline()) return { ok: false, error: t("Networking is off in offline mode. Downloading is disabled.") };
       const id = typeof model === 'string' && model ? model : hfModelId(repo);
       try {
         const info = await repoInfo(repo, id);
@@ -1007,6 +1020,19 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
         }
       }
       return { maxSpeed: fullSpeed() };
+    });
+
+    ipcMain.handle('lmx:offline', (e, patch: unknown) => {
+      if (!fromOurUI(e.senderFrame?.url)) return null;
+      if (patch && typeof patch === 'object' && typeof (patch as { offline?: unknown }).offline === 'boolean') {
+        const want = (patch as { offline: boolean }).offline;
+        if (want !== settings.offline) {
+          settings = { ...settings, offline: want };
+          saveSettings(settings);
+        }
+        if (want) downloads.pauseAll();
+      }
+      return { offline: isOffline() };
     });
 
     ipcMain.handle('lmx:chooseWorkspace', async (e) => {
@@ -1348,7 +1374,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     startEngine();
     createWindow();
-    void downloads.resume().then(() => downloads.list()).then((items) => {
+    if (!isOffline()) void downloads.resume().then(() => downloads.list()).then((items) => {
       for (const it of items) {
         if (it.drafter || it.status !== 'done') continue;
         for (const extra of downloads.helpers(it.model)) {

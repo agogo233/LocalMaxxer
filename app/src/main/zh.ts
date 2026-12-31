@@ -39,6 +39,7 @@ export const ZH: Record<string, string> = {
   "148 MB · fastest, good for clear speech": "148 MB · 最快，适合清晰的语音",
   "The skill was saved but could not be opened again.": "技能已保存，但无法再次打开。",
   "Hugging Face cannot be reached. Check your internet connection.": "无法连接 Hugging Face，请检查网络连接。",
+  "Networking is off in offline mode. Downloading is disabled.": "已处于离线模式，网络已禁用，无法下载。",
   "That": "那个",
   "Sheet": "工作表",
   "Search": "搜索",

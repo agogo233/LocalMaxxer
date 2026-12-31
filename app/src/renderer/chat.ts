@@ -267,6 +267,16 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   void window.lmx.perf().then((p) => {
     maxSpeed = p?.maxSpeed !== false;
   });
+  let offline = false;
+  void window.lmx.offline().then((p) => {
+    offline = p?.offline === true;
+  });
+  const setOffline = async () => {
+    const p = await window.lmx.offline({ offline: !offline });
+    offline = p?.offline === true;
+    toast(offline ? t("Offline mode is on. Model search, downloads and model avatars are off. Local models and local tools still work.") : t("Offline mode is off. You can search for and download models again."));
+    renderModels();
+  };
   let speedWait: number | undefined;
   const setSpeed = async () => {
     window.clearInterval(speedWait);
@@ -2494,6 +2504,10 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
       ),
       sec('privacy', 'lock', t("Privacy & security"),
         h('div', { class: 'card set-card' },
+          setRow(t("Offline mode"), offline ? t("On. Model search, downloads and model avatars are off. Local models, local tools and your agent's web pages still work.") : t("Off. Turn it on to keep all network traffic off except your agent's web pages. Works with models you already have."), h('button', {
+            class: `switch ${offline ? 'on' : ''}`, role: 'switch', 'aria-checked': String(offline), type: 'button',
+            onclick: () => void setOffline(),
+          }, h('span', { class: 'knob' }))),
           setRow(t("App lock"), store.vaultOn() ? t("On. LocalMaxxer asks for your PIN when it opens. Chats and bots are stored encrypted (AES-256, key made from your PIN with scrypt). Three wrong PINs erase everything.") : t("Ask for a PIN when LocalMaxxer opens and keep chats and jobs encrypted on disk. Three wrong PINs erase everything."), h('button', {
             class: `switch ${store.vaultOn() ? 'on' : ''}`, role: 'switch', 'aria-checked': String(store.vaultOn()), type: 'button',
             onclick: async () => {

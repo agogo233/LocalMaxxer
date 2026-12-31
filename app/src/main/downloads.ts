@@ -357,6 +357,7 @@ export interface DownloaderPaths {
   home: () => string;
   engine: () => string;
   app: () => string;
+  offline: () => boolean;
 }
 
 export class Downloads extends EventEmitter {
@@ -681,6 +682,7 @@ export class Downloads extends EventEmitter {
   }
 
   async resume(): Promise<void> {
+    if (this.paths.offline()) return;
     for (const v of this.all()) {
       if (this.live.has(key(v)) || !fs.existsSync(this.jobOf(v))) continue;
       const r = this.report(v);
@@ -790,6 +792,11 @@ export class Downloads extends EventEmitter {
       return;
     }
     if (this.live.has(key(v))) return;
+    if (this.paths.offline()) {
+      Object.assign(s, { status: 'error', speed: 0, error: t("Networking is off in offline mode. Downloading is disabled."), wait: null, room: null });
+      this.tell(s);
+      return;
+    }
     if (s.status === 'done' && !recheck) {
       this.tell(s);
       return;
