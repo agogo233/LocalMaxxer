@@ -81,5 +81,7 @@ contextBridge.exposeInMainWorld('lmx', {
   deleteVideo: (req: { files: string[]; folder?: string }): Promise<number> => ipcRenderer.invoke('lmx:deleteVideo', req),
   lang: (): Promise<'en' | 'zh'> => ipcRenderer.invoke('lmx:lang'),
   setLang: (l: 'en' | 'zh'): Promise<boolean> => ipcRenderer.invoke('lmx:setLang', l),
+  apiConfig: (): Promise<unknown> => ipcRenderer.invoke('lmx:apiConfig'),
+  setApi: (patch: unknown): Promise<unknown> => ipcRenderer.invoke('lmx:setApi', patch),
   filePath: (f: File): string => { try { return webUtils.getPathForFile(f); } catch { return ''; } },
 });

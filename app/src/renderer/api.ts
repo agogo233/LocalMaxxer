@@ -169,6 +169,16 @@ export interface LmxBridge {
   blobDrop(ids: string[]): Promise<boolean>;
   lang(): Promise<'en' | 'zh'>;
   setLang(l: 'en' | 'zh'): Promise<boolean>;
+  apiConfig(): Promise<ApiView | null>;
+  setApi(patch: { enabled?: boolean; lan?: boolean; regenerate?: boolean }): Promise<ApiView | null>;
+}
+
+export interface ApiView {
+  enabled: boolean;
+  lan: boolean;
+  port: number;
+  token: string;
+  error?: string | null;
 }
 
 export interface AgentSettings {

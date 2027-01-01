@@ -17,6 +17,7 @@ import type { Forecast, ModelInfo } from './finder';
 import { mediaList, openMedia } from './media';
 import { GgufProbe, headerFile, hubSearch, probeGguf, quantVariants, repoListing } from './hub';
 import { EngineProcess } from './engine';
+import { ApiConfig, apiConfig, apiEngineDown, apiEngineMessage, applyApiSettings, newApiToken, normalizeApi } from './api-server';
 import { PcOverlay } from './pcOverlay';
 import { Skills } from './skills';
 import { Vault, WipeJob, runPendingWipe, scheduleWipe, validPin } from './vault';
@@ -92,6 +93,7 @@ interface Settings {
   maxSpeed?: boolean;
   lang?: 'en' | 'zh';
   offline?: boolean;
+  api?: Partial<ApiConfig>;
 }
 
 function settingsFile(): string {
@@ -565,6 +567,7 @@ function startEngine(): void {
   ranFull = fullSpeed();
   engine = new EngineProcess(enginePath(), { LMX_MODELS: modelsDir(), LMX_HOST: path.basename(process.execPath), LMX_HOST_PID: String(process.pid), ...keepsChats(), ...(fullSpeed() ? { LMX_ALLCORES: '1' } : { LMX_NOPIPE: '1' }) });
   engine.on('message', (m) => {
+    if (apiEngineMessage(m)) return;
     if (m && typeof m === 'object') pcOverlay.engineMessage(m);
     if (m && typeof m.id === 'string' && ttsWait.has(m.id)) {
       const w = ttsWait.get(m.id);
@@ -623,6 +626,7 @@ function startEngine(): void {
   });
   engine.on('status', (s: { running: boolean; error: string | null }) => {
     engineStatus = s;
+    if (!s.running) apiEngineDown();
     if (!s.running && pcOverlay.running()) pcOverlay.close();
     toUI({ type: 'engine_status', ...s });
   });
@@ -1013,6 +1017,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
           ranFull = want;
           const old = engine;
           engine = null;
+          apiEngineDown();
           old?.removeAllListeners();
           old?.stop();
           clearTimeout(speedStart);
@@ -1346,6 +1351,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
       saveSettings(settings);
       const old = engine;
       engine = null;
+      apiEngineDown();
       old?.removeAllListeners();
       old?.stop();
       setTimeout(startEngine, 900);
@@ -1363,6 +1369,43 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
       return true;
     });
 
+    const NON_CHAT = new Set(['whisper', 'kokoro', 'qwen-image-2.1-turbo', 'pictures', 'minimax-h3', 'movies']);
+    const apiModels = async (): Promise<{ id: string; variant: string; label: string }[]> => {
+      const items = await downloads.list();
+      const out: { id: string; variant: string; label: string }[] = [];
+      for (const it of items) {
+        if (it.drafter || it.eyes || it.status !== 'done' || NON_CHAT.has(it.model) || it.info?.media) continue;
+        out.push({ id: it.model, variant: it.variant, label: it.info?.name ?? it.label });
+      }
+      return out;
+    };
+    const apiDeps = () => ({ engineRunning: () => !!engine?.running, send: (m: Record<string, unknown>) => engine?.send(m) ?? false, listModels: apiModels });
+    const maskToken = (token: string): string => (token ? `${token.slice(0, 4)}…${token.slice(-4)}` : '');
+    ipcMain.handle('lmx:apiConfig', (e) => (fromOurUI(e.senderFrame?.url) ? { ...apiConfig(), token: maskToken(apiConfig().token) } : null));
+    ipcMain.handle('lmx:setApi', (e, patch: unknown) => {
+      if (!fromOurUI(e.senderFrame?.url) || !patch || typeof patch !== 'object') return null;
+      const p = patch as { enabled?: unknown; lan?: unknown; regenerate?: unknown };
+      const next = normalizeApi({ ...settings.api });
+      let made = false;
+      if (typeof p.enabled === 'boolean' && p.enabled !== next.enabled) {
+        next.enabled = p.enabled;
+        if (p.enabled && !next.token) {
+          next.token = newApiToken();
+          made = true;
+        }
+      }
+      if (typeof p.lan === 'boolean' && p.lan !== next.lan) next.lan = p.lan;
+      if (p.regenerate === true) {
+        next.token = newApiToken();
+        made = true;
+      }
+      settings = { ...settings, api: next };
+      saveSettings(settings);
+      applyApiSettings(next, apiDeps());
+      const view = apiConfig();
+      return { ...view, token: made ? view.token : maskToken(view.token) };
+    });
+
     ipcMain.handle('lmx:setIcon', (e, dataUrl: unknown) => {
       if (!fromOurUI(e.senderFrame?.url) || !win) return false;
       if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 2_000_000) return false;
@@ -1374,6 +1417,7 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
 
     startEngine();
     createWindow();
+    applyApiSettings(normalizeApi(settings.api), apiDeps());
     if (!isOffline()) void downloads.resume().then(() => downloads.list()).then((items) => {
       for (const it of items) {
         if (it.drafter || it.status !== 'done') continue;

@@ -1073,6 +1073,7 @@ body:has(.modal-back, .pal-back) .titlebar > * { pointer-events: none; }
 .mic-time { font-size: 12px; font-variant-numeric: tabular-nums; }
 .mic-btn { display: inline-flex; align-items: center; justify-content: center; }
 .set-dl { padding: 0 0 12px; }
+.set-actions { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
 
 .side-top { display: flex; align-items: center; gap: 4px; }
 .side-top .icon-btn { width: 34px; height: 34px; border-radius: 9px; }

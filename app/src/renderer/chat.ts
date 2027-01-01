@@ -1,4 +1,4 @@
-import { AgentSettings, Bench, DlState, HwReport, ModelRec, Plan, newId, on, request, send } from './api.js';
+import { AgentSettings, ApiView, Bench, DlState, HwReport, ModelRec, Plan, newId, on, request, send } from './api.js';
 import { HubPick, bitsOf, fromDrive, hubId, inTurbo, tiers as sharedTiers, myTier, withBits } from './tiers.js';
 import { makerMark } from './maker.js';
 import { FileRef, drop as dropFiles, fileChip, forModel, fromDataUrl, ingest, missing as filesMissing, prefetch } from './files.js';
@@ -271,6 +271,32 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
   void window.lmx.offline().then((p) => {
     offline = p?.offline === true;
   });
+  let apiCfg: ApiView | null = null;
+  let apiNewToken = '';
+  void window.lmx.apiConfig().then((p) => {
+    apiCfg = p;
+  });
+  const apiShown = (v: ApiView | null) => {
+    apiCfg = v;
+    if (v?.enabled === false) apiNewToken = '';
+    if (v?.token && !v.token.includes('…')) {
+      apiNewToken = v.token;
+      toast(t("API access is on. Copy the access key now; it is only shown once."));
+    }
+    renderModels();
+  };
+  const setApiEnabled = async () => {
+    apiShown(await window.lmx.setApi({ enabled: !apiCfg?.enabled }));
+  };
+  const setApiLan = async () => {
+    apiShown(await window.lmx.setApi({ lan: !apiCfg?.lan }));
+  };
+  const apiRegen = async () => {
+    apiCfg = await window.lmx.setApi({ regenerate: true });
+    apiNewToken = apiCfg?.token ?? '';
+    toast(t("A new access key was created."));
+    renderModels();
+  };
   const setOffline = async () => {
     const p = await window.lmx.offline({ offline: !offline });
     offline = p?.offline === true;
@@ -2137,6 +2163,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     ['voice', 'mic', t("Voice")],
     ['agent', 'agent', t("Tools")],
     ['privacy', 'lock', t("Privacy & security")],
+    ['api', 'link', t("API access")],
     ['look', 'palette', t("Appearance")],
     ['chats', 'chat', t("Chats")],
     ['storage', 'folder', t("Storage")],
@@ -2540,6 +2567,25 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
         ),
         h('div', { class: 'card set-card danger-card' },
           setRow(t("Panic: erase everything"), t("Deletes every downloaded model, all chats and bots, the agent browser profile, settings and caches from this {0}, then restarts LocalMaxxer like new. Files made by AI models in your folders stay.", PC), h('button', { class: 'btn btn-sm btn-danger', type: 'button', disabled: answering(), onclick: () => void confirmPanic() }, icon('alert', 14), t("Erase everything"))),
+        ),
+      ),
+      sec('api', 'link', t("API access"),
+        h('div', { class: 'card set-card' },
+          setRow(t("Let other apps use the model"), apiCfg?.enabled ? t("On. Chat apps can reach the model on this {0} at the address below, using the access key.", PC) : t("Runs a small local server so chat apps can talk to the model in LocalMaxxer directly. The key is stored in the settings file."), h('button', {
+            class: `switch ${apiCfg?.enabled ? 'on' : ''}`, role: 'switch', 'aria-checked': String(apiCfg?.enabled === true), type: 'button',
+            onclick: () => void setApiEnabled(),
+          }, h('span', { class: 'knob' }))),
+          apiCfg?.enabled ? setRow(t("Open to other devices"), t("Also answer requests from other devices on this network. The access key is always required."), h('button', {
+            class: `switch ${apiCfg?.lan ? 'on' : ''}`, role: 'switch', 'aria-checked': String(apiCfg?.lan === true), type: 'button',
+            onclick: () => void setApiLan(),
+          }, h('span', { class: 'knob' }))) : null,
+          apiCfg?.enabled ? setRow(t("Address"), apiCfg.lan ? t("Other devices use this computer's network name or IP instead of 127.0.0.1.") : t("Only apps on this {0} can reach it.", PC), h('span', { class: 'set-muted' }, `http://127.0.0.1:${apiCfg.port}/v1`)) : null,
+          apiCfg?.enabled ? setRow(t("Access key"), apiNewToken ? t("Shown once — copy it now.") : t("Regenerate the key if it leaks, for example when you shared it with an app you no longer use."), h('div', { class: 'set-actions' },
+            apiNewToken ? h('span', { class: 'set-muted' }, apiNewToken) : null,
+            apiNewToken ? h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { void window.lmx.copy(apiNewToken); toast(t("Copied")); } }, icon('copy', 14), t("Copy")) : null,
+            h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => void apiRegen() }, icon('refresh', 14), t("Regenerate")),
+          )) : null,
+          apiCfg?.error ? h('div', { class: 'set-note' }, icon('info', 14), apiCfg.error) : null,
         ),
       ),
       sec('look', 'palette', t("Appearance"),
