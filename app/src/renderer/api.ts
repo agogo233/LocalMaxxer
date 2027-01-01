@@ -185,6 +185,7 @@ export interface AgentSettings {
   browser: 'hidden' | 'visible';
   search: 'mixed' | 'google' | 'duckduckgo' | 'bing' | 'brave';
   workspace: string;
+  customPrompt?: string;
 }
 
 export type DlStatus = 'missing' | 'downloading' | 'checking' | 'verifying' | 'preparing' | 'paused' | 'done' | 'error';

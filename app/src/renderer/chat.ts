@@ -97,6 +97,7 @@ interface RunOpts {
   hops?: number;
   wrap?: boolean;
   note?: string;
+  compacting?: boolean;
 }
 
 interface Fold {
@@ -2253,6 +2254,26 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (view === 'clip') clipView.render();
   });
   function renderModels() {
+    const customPromptRow = () => {
+      const area = h('textarea', { class: 'mb-area', rows: '4', maxlength: '4000', placeholder: t("e.g. Always answer in Chinese. Keep answers short."), 'aria-label': t("Custom prompt"), spellcheck: 'false' }) as HTMLTextAreaElement;
+      area.value = agentCfg?.customPrompt ?? '';
+      if (!agentCfg) void window.lmx.agentSettings().then((s) => { if (s) { agentCfg = s; if (!area.value) area.value = s.customPrompt ?? ''; } });
+      let saveTimer: number | undefined;
+      const save = () => {
+        window.clearTimeout(saveTimer);
+        saveTimer = undefined;
+        void window.lmx.agentSettings({ customPrompt: area.value }).then((s) => { if (s) agentCfg = s; });
+      };
+      area.addEventListener('input', () => {
+        if (agentCfg) agentCfg.customPrompt = area.value;
+        window.clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(save, 500);
+      });
+      area.addEventListener('change', save);
+      return h('div', { class: 'set-row set-row-col' },
+        h('div', { class: 'set-text' }, h('div', { class: 'set-title' }, t("Custom prompt")), h('div', { class: 'set-sub' }, t("Extra instructions added to every chat and bot. Not used by PC Maxxer chats. Up to 4,000 characters."))),
+        area);
+    };
     const micSlot = h('div', { class: 'mic-slot' }, h('span', { class: 'set-muted' }, t("Looking for microphones…")));
     void microphones().then((mics) => {
       if (!mics.length) {
@@ -2527,6 +2548,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
             { value: 'long', label: t("Long · 12,000 tokens") },
             { value: 'none', label: t("No limit") },
           ], thinkLimit(), (v) => store.save('thinkLimit', v), { cls: 'sel-plain', width: 290 })),
+          customPromptRow(),
         ),
       ),
       sec('privacy', 'lock', t("Privacy & security"),
@@ -3183,6 +3205,8 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     const usePc = pcRun(chat, m);
     const useTools = usePc || ((opts.tools ?? chat.tools ?? toolsOn) && m.tools !== false);
     const messages = [...list];
+    const custom = agentCfg?.customPrompt?.trim();
+    if (custom && !usePc && !opts.compacting) messages.unshift({ role: 'system', content: custom });
     if (chat.video) messages.unshift({ role: 'system', content: videoNote(chat) });
     if (opts.skill?.note) messages.unshift({ role: 'system', content: opts.skill.note });
     if (opts.note && !usePc) messages.unshift({ role: 'system', content: opts.note });
@@ -4229,7 +4253,7 @@ export function runMain(root: HTMLElement, ctx: MainCtx, onRescan: () => void): 
     if (loadedId !== m.id) loading = true;
     renderControls();
     renderAll();
-    const q = requestFor(chat, m, id, [...(whole ? list : digest(list, plan.notes)), { role: 'user', content: COMPACT_ASK }], opts);
+    const q = requestFor(chat, m, id, [...(whole ? list : digest(list, plan.notes)), { role: 'user', content: COMPACT_ASK }], { ...opts, compacting: true });
     whenFree(() => send(pcRun(chat, m) ? { ...q, agent: undefined, effort: 'off', max_tokens: out, summary: true } : { ...q, max_tokens: out, summary: true }), id);
     return true;
   }

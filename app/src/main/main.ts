@@ -94,6 +94,7 @@ interface Settings {
   lang?: 'en' | 'zh';
   offline?: boolean;
   api?: Partial<ApiConfig>;
+  customPrompt?: string;
 }
 
 function settingsFile(): string {
@@ -995,14 +996,15 @@ ipcMain.handle('lmx:videoPrefs', (e, p: unknown) => {
     ipcMain.handle('lmx:agentSettings', (e, patch: unknown) => {
       if (!fromOurUI(e.senderFrame?.url)) return null;
       if (patch && typeof patch === 'object') {
-        const p = patch as { browser?: unknown; search?: unknown; workspace?: unknown };
+        const p = patch as { browser?: unknown; search?: unknown; workspace?: unknown; customPrompt?: unknown };
         if (p.browser === 'hidden' || p.browser === 'visible') settings.agentBrowser = p.browser;
         if (isEngine(p.search)) settings.agentSearch = p.search;
         if (typeof p.workspace === 'string' && fsSync.existsSync(p.workspace)) settings.agentWorkspace = p.workspace;
+        if (typeof p.customPrompt === 'string') settings.customPrompt = p.customPrompt.slice(0, 4000);
         saveSettings(settings);
       }
       for (const b of browsers.values()) b.engine = settings.agentSearch ?? 'mixed';
-      return { browser: settings.agentBrowser ?? 'hidden', search: settings.agentSearch ?? 'mixed', workspace: settings.agentWorkspace ?? defaultWorkspace() };
+      return { browser: settings.agentBrowser ?? 'hidden', search: settings.agentSearch ?? 'mixed', workspace: settings.agentWorkspace ?? defaultWorkspace(), customPrompt: settings.customPrompt ?? '' };
     });
 
     ipcMain.handle('lmx:perf', (e, patch: unknown) => {

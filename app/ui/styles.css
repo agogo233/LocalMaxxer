@@ -544,6 +544,7 @@ button:active:not(:disabled), .chip:active:not(:disabled) { transform: scale(0.9
 .set-card { padding: 4px 16px; display: flex; flex-direction: column; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 0; min-width: 0; }
 .set-row + .set-row, .mem-grid + .set-row, .set-row + .mem-grid { border-top: 1px solid var(--line); }
+.set-row-col { flex-direction: column; align-items: stretch; gap: 8px; }
 .set-text { min-width: 0; flex: 1; }
 .set-title { font-weight: 500; font-size: 14px; }
 .set-sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }

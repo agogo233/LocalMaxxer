@@ -1083,4 +1083,7 @@ export const ZH: Record<string, string> = {
   "Regenerate": "重新生成",
   "A new access key was created.": "已生成新的访问密钥。",
   "API access is on. Copy the access key now; it is only shown once.": "API 接入已开启。请立即复制访问密钥，它只显示一次。",
+  "Custom prompt": "自定义提示词",
+  "Extra instructions added to every chat and bot. Not used by PC Maxxer chats. Up to 4,000 characters.": "附加到每个对话和 bot 的额外指令。PC Maxxer 对话不使用。最多 4,000 字符。",
+  "e.g. Always answer in Chinese. Keep answers short.": "例如：始终用中文回答，回答简短。",
 };
