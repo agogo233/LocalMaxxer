@@ -91,7 +91,7 @@ export class EngineProcess extends EventEmitter {
         this.plain = true;
         this.emit('log', 'could not start the engine through systemd; starting it directly');
       }
-      this.emit('status', { running: false, error: this.stopping ? null : t("Engine exited (code {0})", code) });
+      this.emit('status', { running: false, error: this.stopping ? null : code === null ? t("Engine exited") : t("Engine exited (code {0})", code) });
       if (!this.stopping && this.restarts < 5) {
         this.restarts += 1;
         setTimeout(() => this.start(), 400 * this.restarts);

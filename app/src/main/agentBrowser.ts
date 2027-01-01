@@ -676,7 +676,7 @@ export class AgentBrowser {
   }
 
   private async notFound(ref: string | undefined): Promise<BrowserResult> {
-    return { ok: false, text: `There is no element [${ref}]. Use only the numbers in this list:\n\n${await this.snapshot(false).catch(() => '')}`, title: t("Element {0} not found", ref) };
+    return { ok: false, text: `There is no element [${ref}]. Use only the numbers in this list:\n\n${await this.snapshot(false).catch(() => '')}`, title: t("Element {0} not found", ref ?? '?') };
   }
 
   async run(args: Record<string, string>, ctx: { workspace?: string; focus?: string } = {}): Promise<BrowserResult> {
@@ -823,7 +823,7 @@ export class AgentBrowser {
           el.dispatchEvent(new Event('change', { bubbles: true }));
           return { ok: true, picked: o.text.trim() };
         })(${ref}, ${JSON.stringify(want)})`);
-        if (r.ok) return { ok: true, text: `Chose “${r.picked}”.`, title: t("Chose “{0}”", r.picked) };
+        if (r.ok) return { ok: true, text: `Chose “${r.picked}”.`, title: t("Chose “{0}”", r.picked ?? '') };
         if (r.custom) {
           if (!(await this.mouse(ref, 'left'))) return this.notFound(args.ref);
           await this.settle(500);

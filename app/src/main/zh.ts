@@ -277,4 +277,5 @@ export const ZH: Record<string, string> = {
   "Switched to {0}": "已切换到 {0}",
   "tab {0}": "标签页 {0}",
   "Closed a tab": "已关闭一个标签页",
+  "Engine exited": "引擎已退出",
 };
