@@ -201,7 +201,7 @@ export function createExplore(deps: ExploreDeps) {
       return h('div', { class: `ex-ver ${main ? 'main' : ''} ${v.place}` },
         h('div', { class: 'ex-ver-text' },
           h('div', { class: 'ex-ver-name' }, h('b', null, bitWord(v)), h('span', null, v.quant), main ? h('span', { class: 'badge accent' }, want ? t("From your link") : t("Best for this {0}", PC)) : null),
-          h('div', { class: 'ex-ver-sub', title: extra ? t("The {0} are shared by all {1} models and downloaded once", gb(extra), info.media) : info.media ? '' : tip }, h('span', null, extra ? t("{0} + {1} once", gb(v.bytes), gb(extra)) : gb(v.bytes)), ...(info.media ? (tight ? [h('span', { class: 'ex-dot' }), h('span', null, PLACE.both[0])] : []) : [h('span', { class: 'ex-dot' }), h('span', { class: 'ex-speed' }, t("about {0}", speed(v))), h('span', { class: 'ex-dot' }), h('span', null, place)])),
+          h('div', { class: 'ex-ver-sub', title: extra ? t("The {0} are shared by all {1} models and downloaded once", gb(extra), info.media ?? '') : info.media ? '' : tip }, h('span', null, extra ? t("{0} + {1} once", gb(v.bytes), gb(extra)) : gb(v.bytes)), ...(info.media ? (tight ? [h('span', { class: 'ex-dot' }), h('span', null, PLACE.both[0])] : []) : [h('span', { class: 'ex-dot' }), h('span', { class: 'ex-speed' }, t("about {0}", speed(v))), h('span', { class: 'ex-dot' }), h('span', null, place)])),
         ),
         action(v, main),
       );

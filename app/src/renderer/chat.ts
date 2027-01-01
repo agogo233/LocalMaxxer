@@ -79,7 +79,7 @@ interface Msg {
   auto?: boolean;
 }
 
-const endSteps = (steps: Step[]): Step[] => steps.filter((s) => s.status !== 'prep').map((s) => (s.t === 'tool' && (s.status === 'ask' || s.status === 'question' || s.status === 'running' || s.status === 'pending') ? { ...s, status: 'error', title: s.title ?? t("{0} was stopped", s.label ?? s.name) } : s));
+const endSteps = (steps: Step[]): Step[] => steps.filter((s) => s.status !== 'prep').map((s) => (s.t === 'tool' && (s.status === 'ask' || s.status === 'question' || s.status === 'running' || s.status === 'pending') ? { ...s, status: 'error', title: s.title ?? t("{0} was stopped", s.label ?? s.name ?? '') } : s));
 
 const reopened = (m: Msg): Msg => {
   if (!m.live) return m;
