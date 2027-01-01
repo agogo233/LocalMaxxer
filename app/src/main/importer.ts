@@ -22,7 +22,7 @@ async function partsOf(file: string): Promise<string[]> {
   const n = Number(m[3]);
   const all = Array.from({ length: n }, (_, i) => path.join(path.dirname(file), `${m[1]}-${String(i + 1).padStart(5, '0')}-of-${m[3]}.gguf`));
   const gone = all.filter((p) => !fs.existsSync(p)).length;
-  if (gone) throw new Error(`This model has ${n} parts and ${gone} of them ${gone === 1 ? 'is' : 'are'} missing. Put all parts into one folder and try again.`);
+  if (gone) throw new Error(t("This model has {0} parts and {1} of them {2} missing. Put all parts into one folder and try again.", n, gone, gone === 1 ? "is" : "are"));
   return all;
 }
 
@@ -54,7 +54,7 @@ export async function importModel(file: string, downloads: Downloads, ask: Ask, 
   try {
     if (!path.isAbsolute(file) || !/\.gguf$/i.test(file) || !fs.existsSync(file)) return { ok: false, error: t("Choose a file that ends in .gguf.") };
     const from = await partsOf(file);
-    for (const p of from) if (!(await isGguf(p))) return { ok: false, error: `${path.basename(p)} is not a GGUF file, or it is damaged.` };
+    for (const p of from) if (!(await isGguf(p))) return { ok: false, error: t("{0} is not a GGUF file, or it is damaged.", path.basename(p)) };
     const known = downloads.all().find((v) => (v.from ?? v.files.map((f) => path.join(downloads.folder(v.model, v.id) ?? '', path.basename(f.path)))).some((p) => same(p, from[0])));
     if (known && known.model !== again) return known.info || !known.from ? { ok: true, model: known.model, name: known.info?.name ?? known.label } : { ok: false, error: t("This file is already in use.") };
     const sizes = await Promise.all(from.map(async (p) => (await fsp.stat(p)).size));

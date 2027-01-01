@@ -23,6 +23,7 @@ export interface Step {
   path?: string;
   added?: number;
   removed?: number;
+  made?: 'created' | 'edited';
   ms?: number;
   question?: string;
   answer?: string;
@@ -170,7 +171,7 @@ function finishRow(row: HTMLElement, s: Step, on: ToolHandlers): HTMLElement {
     const what = s.kind === 'exec' ? t("run this command") : s.kind === 'edit' ? (s.name === 'write' || s.name === 'write_file' ? t("write this file") : t("make this edit")) : s.kind === 'web' ? (act === 'type' ? t("type this into the page") : act === 'click' ? t("click this on the page") : t("press this key on the page")) : t("do this");
     row.append(
       h('div', { class: 'tool-ask' },
-        h('span', { class: 'ask-text' }, `Allow the AI to ${what}?`),
+        h('span', { class: 'ask-text' }, t("Allow the AI to {0}?", what)),
         h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => on.decide(s, false, false) }, t("Deny")),
         h('button', { class: 'btn btn-sm btn-ghost', type: 'button', title: t("Allow this kind of action for the rest of this chat"), onclick: () => on.decide(s, true, true) }, t("Allow for this chat")),
         h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => on.decide(s, true, false) }, t("Allow")),
@@ -206,7 +207,7 @@ const actionOf = (s: Step): string => s.args?.action ?? (s.name === 'web_search'
 export function groupTitle(ss: Step[]): string {
   const parts: string[] = [];
   const vids = ss.filter((s) => s.kind === 'video' && s.status === 'done' && s.args?.action !== 'play');
-  if (vids.length) parts.push(`made ${fileOf(vids[vids.length - 1].path) || t("a video")}`);
+  if (vids.length) parts.push(t("made {0}", fileOf(vids[vids.length - 1].path) || t("a video")));
   const web = ss.filter((s) => s.kind === 'web');
   if (web.length) {
     const searches = web.filter((s) => actionOf(s) === 'search').map((s) => s.args?.query ?? s.args?.text ?? '');
@@ -214,32 +215,32 @@ export function groupTitle(ss: Step[]): string {
     const isPage = (u: string): boolean => !/^https?:/i.test(u) && /\.html?$/i.test(u);
     const pages = [...new Set(opens.filter(isPage).map(fileOf))].filter(Boolean);
     const hosts = [...new Set(opens.filter((u) => !isPage(u)).map((u) => hostOf(u)).filter(Boolean))];
-    if (searches.length) parts.push(`searched the web for “${searches[0]}”${searches.length > 1 ? ` and ${searches.length - 1} more` : ''}`);
-    if (hosts.length) parts.push(`opened ${hosts[0]}${hosts.length > 1 ? ` and ${hosts.length - 1} more site${hosts.length > 2 ? 's' : ''}` : ''} in browser`);
-    if (pages.length) parts.push(`opened ${pages.length === 1 ? pages[0] : `${pages.length} pages`} in browser`);
+    if (searches.length) parts.push(t("searched the web for “{0}”{1}", searches[0], searches.length > 1 ? t(" and {0} more", searches.length - 1) : ''));
+    if (hosts.length) parts.push(t("opened {0}{1} in browser", hosts[0], hosts.length > 1 ? t(" and {0} more site{1}", hosts.length - 1, hosts.length > 2 ? 's' : '') : ''));
+    if (pages.length) parts.push(t("opened {0} in browser", pages.length === 1 ? pages[0] : t("{0} pages", pages.length)));
     if (!parts.length) parts.push(t("used the browser"));
   }
   const edits = ss.filter((s) => s.kind === 'edit');
   if (edits.length) {
     const files = [...new Set(edits.map((s) => fileOf(s.args?.path)))].filter(Boolean);
-    const created = edits.every((s) => /^Created/.test(s.title ?? ''));
-    parts.push(`${created ? 'created' : 'edited'} ${files.length === 1 ? files[0] : `${files.length} files`}`);
+    const created = edits.every((s) => s.made ? s.made === 'created' : /^Created/.test(s.title ?? ''));
+    parts.push(created ? t("created {0}", files.length === 1 ? files[0] : t("{0} files", files.length)) : t("edited {0}", files.length === 1 ? files[0] : t("{0} files", files.length)));
   }
   const reads = ss.filter((s) => s.kind === 'read');
   if (reads.length) {
     const files = [...new Set(reads.map((s) => fileOf(s.args?.path)))].filter(Boolean);
-    parts.push(files.length === 1 && reads.length === 1 ? `read ${files[0]}` : reads.every((s) => s.name === 'find' || s.name === 'grep' || s.name === 'search_files') ? t("searched your files") : `looked through ${reads.length} files`);
+    parts.push(files.length === 1 && reads.length === 1 ? t("read {0}", files[0]) : reads.every((s) => s.name === 'find' || s.name === 'grep' || s.name === 'search_files') ? t("searched your files") : t("looked through {0} files", reads.length));
   }
   const exec = ss.filter((s) => s.kind === 'exec');
-  if (exec.length) parts.push(exec.length === 1 ? t("ran a command") : `ran ${exec.length} commands`);
+  if (exec.length) parts.push(exec.length === 1 ? t("ran a command") : t("ran {0} commands", exec.length));
   const pc = ss.filter((s) => s.kind === 'pc' && s.status === 'done');
   if (pc.length) {
     const opened = [...new Set(pc.filter((s) => s.args?.action === 'open').map((s) => s.args?.app ?? s.args?.text ?? '').filter(Boolean))];
-    if (opened.length) parts.push(`opened ${opened.slice(0, 2).join(t(" and "))}`);
-    parts.push(`took ${pc.length} action${pc.length === 1 ? '' : 's'} on your ${PC}`);
+    if (opened.length) parts.push(t("opened {0}", opened.slice(0, 2).join(t(" and "))));
+    parts.push(t("took {0} action{1} on your {2}", pc.length, pc.length === 1 ? '' : 's', PC));
   }
   const skills = ss.filter((s) => s.kind === 'skill');
-  if (skills.length) parts.push(skills.length === 1 ? `loaded the skill ${skills[0].label ?? ''}` : `loaded ${skills.length} skills`);
+  if (skills.length) parts.push(skills.length === 1 ? t("loaded the skill {0}", skills[0].label ?? '') : t("loaded {0} skills", skills.length));
   const ask = ss.filter((s) => s.kind === 'ask');
   if (ask.length) parts.push(t("asked you a question"));
   const joined = parts.slice(0, 3).join(', ');
@@ -325,7 +326,7 @@ export function toolGroup(ss: Step[], on: ToolHandlers, openSet: Set<string>): H
     h('span', { class: 'tool-icon' }, kindIcon(look.main)),
     h('span', { class: 'tool-title' }, look.title),
     deltaEl(look.delta),
-    h('span', { class: 'tg-count' }, `${ss.length} steps`),
+    h('span', { class: 'tg-count' }, t("{0} steps", ss.length)),
     stateEl(look.state),
     h('span', { class: 'think-chev' }, icon('chevron', 13)),
   );

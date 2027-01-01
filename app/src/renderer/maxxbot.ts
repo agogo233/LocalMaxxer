@@ -112,11 +112,11 @@ export function createMaxxBot(deps: MaxxDeps) {
 
   const ago = (at: number) => {
     const s = Math.max(0, (Date.now() - at) / 1000);
-    return s < 90 ? t("just now") : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`;
+    return s < 90 ? t("just now") : s < 5400 ? t("{0} min ago", Math.round(s / 60)) : s < 129600 ? t("{0} h ago", Math.round(s / 3600)) : t("{0} days ago", Math.round(s / 86400));
   };
   const planned = (x: Bot | Cycle): string | null => {
     const boss = bossOf(x);
-    if (boss) return `Runs in “${boss.name}”`;
+    if (boss) return t("Runs in “{0}”", boss.name);
     if (paused(x)) return t("Paused");
     const n = nextOf(x);
     if (n === null) return null;
@@ -176,7 +176,7 @@ export function createMaxxBot(deps: MaxxDeps) {
     }
     const d = (bot ?? cycle)!;
     const kind = bot ? 'bot' : 'cycle';
-    askBox(d.fresh ? `Save this ${kind}?` : t("Save your changes?"), d.fresh ? `${d.it.name} is not saved yet.` : `You changed ${d.it.name}.`, [
+    askBox(d.fresh ? t("Save this {0}?", kind) : t("Save your changes?"), d.fresh ? t("{0} is not saved yet.", d.it.name) : t("You changed {0}.", d.it.name), [
       { label: t("Do not save"), go: () => { go({ at: 'home' }); next(); } },
       { label: t("Save"), main: true, go: () => { if (keep()) { go({ at: 'home' }); next(); } } },
     ]);
@@ -270,8 +270,8 @@ export function createMaxxBot(deps: MaxxDeps) {
   const goBtn = (name: string, id: string, on: boolean, start: () => void) => {
     const mine = botOf(id);
     const boss = mine && !on ? bossOf(mine) : undefined;
-    if (boss) return h('span', { class: 'mb-go ruled', 'data-tip': `Runs in “${boss.name}”`, 'aria-label': `${name} runs in ${boss.name}` }, icon('repeat', 15));
-    const label = on ? `Stop ${name}` : `Run ${name}`;
+    if (boss) return h('span', { class: 'mb-go ruled', 'data-tip': t("Runs in “{0}”", boss.name), 'aria-label': t("{0} runs in {1}", name, boss.name) }, icon('repeat', 15));
+    const label = on ? t("Stop {0}", name) : t("Run {0}", name);
     return h('button', { class: `mb-go ${on ? 'on' : ''}`, type: 'button', 'data-tip': on ? t("Stop") : t("Run"), 'aria-label': label, onclick: (e: Event) => { e.stopPropagation(); if (on) deps.stop(id); else start(); } }, icon(on ? 'stop' : 'play', 15));
   };
   const tile = (on: boolean, open: () => void, ...kids: (Node | null)[]) => h('div', { class: `mb-tile ${on ? 'on' : ''}`, role: 'button', tabindex: '0', onclick: open, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(); } }, ...kids);
@@ -340,14 +340,14 @@ export function createMaxxBot(deps: MaxxDeps) {
     const names = [...new Set(works.map((w) => (w.bot ? botOf(w.bot)?.name : cycleOf(w.cycle!)?.name)).filter((n): n is string => !!n))];
     const lead = asks[0] ? asks[0] : works[0]?.bot ? botOf(works[0].bot) : null;
     const who = asks.length ? people(asks.map((x) => x.name)) : people(names);
-    const does = asks.length ? `${asks.length > 1 ? 'need' : 'needs'} your answer` : names.length ? `${names.length > 1 ? 'are' : 'is'} working` : t("All asleep");
+    const does = asks.length ? t("{0} your answer", asks.length > 1 ? "need" : "needs") : names.length ? t("{0} working", names.length > 1 ? "are" : "is") : t("All asleep");
     const target = asks[0] ?? lead;
     const goTo = target ? () => { const b = botOf(target.id); if (b) deps.openChat(b); else editCycle(target as Cycle); } : null;
     const under = () => {
-      if (asks.length && names.length) return `${people(names)} ${names.length > 1 ? 'are' : 'is'} working`;
+      if (asks.length && names.length) return t("{0} {1} working", people(names), names.length > 1 ? "are" : "is");
       if (names.length === 1 && works[0]?.bot) return deps.work().find((w) => w.bot === works[0].bot)?.doing || t("Working");
       const soon = [...bots.filter(ready), ...cycles].map((x) => ({ x, n: nextOf(x) })).filter((v): v is { x: Bot | Cycle; n: number } => v.n !== null).sort((a, b) => a.n - b.n)[0];
-      return soon ? `${soon.x.name} runs ${whenText(soon.n)}` : t("Nothing is planned");
+      return soon ? t("{0} runs {1}", soon.x.name, whenText(soon.n)) : t("Nothing is planned");
     };
     const look = lead && 'look' in lead ? lead.look : PLAIN;
     return h('header', { class: 'mb-hello' },
@@ -365,7 +365,7 @@ export function createMaxxBot(deps: MaxxDeps) {
       return [h('div', { class: 'mb-first' },
         face(PLAIN, 'idle', 76),
         h('h1', null, t("Make your first bot")),
-        h('p', null, `Give it a job. It works on this ${PC} and tells you when it is done.`),
+        h('p', null, t("Give it a job. It works on this {0} and tells you when it is done.", PC)),
         h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => newBot() }, icon('plus', 16), t("New bot")),
       )];
     }
@@ -524,7 +524,7 @@ export function createMaxxBot(deps: MaxxDeps) {
           dots),
         block(t("Job"), '', h('div', { class: 'mb-ask' }, area, deps.mic((t) => { area.value = `${area.value.trimEnd()} ${t}`.trim(); b.prompt = area.value; }))),
         block(t("Skill"), 'optional', skillBox(b)),
-        block(t("Run"), '', real && bossOf(real) ? h('div', { class: 'mb-ruled' }, icon('repeat', 16), h('span', null, `“${bossOf(real)!.name}” decides when this bot runs.`), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => leave(() => editCycle(bossOf(real)!)) }, t("Open the cycle"))) : scheduleEditor(b, () => tellFoot())),
+        block(t("Run"), '', real && bossOf(real) ? h('div', { class: 'mb-ruled' }, icon('repeat', 16), h('span', null, t("“{0}” decides when this bot runs.", bossOf(real)!.name)), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => leave(() => editCycle(bossOf(real)!)) }, t("Open the cycle"))) : scheduleEditor(b, () => tellFoot())),
         block(t("Settings"), '', h('div', { class: 'mb-sets' },
           row(t("Tell me by"), b.alert === 'screen' ? small('play', t("Show me"), () => void window.lmx.alert({ id: b.id, name: b.name, label: b.label ?? '', look: b.look, text: t("The job is done. My report shows up here."), trial: true })) : null, seg(b.alert, [['note', t("Message"), 'chat'], ['screen', t("Whole screen"), 'expand']], (v) => { b.alert = v; })),
           row(t("Model"), list.length
@@ -583,7 +583,7 @@ export function createMaxxBot(deps: MaxxDeps) {
       const s = c.steps[spot];
       const b = botOf(s.bot);
       const nextBot = c.steps[spot + 1] ? botOf(c.steps[spot + 1].bot) : null;
-      const pass = h('textarea', { class: 'rg-say', rows: '3', placeholder: `What should ${nextBot?.name ?? 'it'} do with it?`, 'aria-label': t("Message"), spellcheck: 'false', disabled: on }) as HTMLTextAreaElement;
+      const pass = h('textarea', { class: 'rg-say', rows: '3', placeholder: t("What should {0} do with it?", nextBot?.name ?? 'it'), 'aria-label': t("Message"), spellcheck: 'false', disabled: on }) as HTMLTextAreaElement;
       pass.value = s.pass;
       pass.addEventListener('input', () => { s.pass = pass.value; });
       middle = h('div', { class: 'rg-one' },

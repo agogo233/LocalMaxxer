@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 export {};
 
 type Phase = 'start' | 'load' | 'listen' | 'hear' | 'think' | 'act' | 'question' | 'done' | 'stopped' | 'error';
@@ -209,11 +211,11 @@ function runOrb(b: PcBridge, voice: boolean): void {
   const orb = el('div', 'orb', prog, ring, el('div', 'orb-mark', bigArrow(32)));
   const micBtn = el('button', 'orb-btn orb-mic', micSvg());
   micBtn.type = 'button';
-  micBtn.append(el('span', 'otip otip-left', 'New instruction'));
-  micBtn.setAttribute('aria-label', 'New instruction');
+  micBtn.append(el('span', 'otip otip-left', t("New instruction")));
+  micBtn.setAttribute('aria-label', t("New instruction"));
   const stopBtn = el('button', 'orb-btn orb-stop', el('span', 'orb-stop-sq'));
   stopBtn.type = 'button';
-  const stopTip = voice ? 'Stop and offload the model' : 'Stop';
+  const stopTip = voice ? t("Stop and offload the model") : t("Stop");
   stopBtn.append(el('span', 'otip otip-right', stopTip));
   stopBtn.setAttribute('aria-label', stopTip);
   const wrap = voice ? el('div', 'orb-wrap', micBtn, orb, stopBtn) : el('div', 'orb-wrap solo', orb, stopBtn);

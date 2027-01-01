@@ -13,6 +13,7 @@ export interface DocResult {
   path?: string;
   added?: number;
   removed?: number;
+  made?: 'created' | 'edited';
 }
 
 const UI_MAX = 20_000;
@@ -281,15 +282,15 @@ export function readDoc(file: string, offset?: number, limit?: number, room?: nu
   if (/[*?]/.test(path.basename(file)) && !fs.existsSync(file)) return readMany(file, offset, limit, room);
   const ext = path.extname(file).toLowerCase();
   const name = path.basename(file);
-  if (!fs.existsSync(file)) return { ok: false, text: `File not found: ${file}`, title: `${name} not found` };
+  if (!fs.existsSync(file)) return { ok: false, text: `File not found: ${file}`, title: t("{0} not found", name) };
   const buf = fs.readFileSync(file);
   let text: string;
   if (ext === '.pdf') {
     const p = pdfText(buf);
     text = p.text;
-    if (p.locked) return { ok: false, text: t("This PDF is locked with a password, so it cannot be read without it."), title: `${name} is locked` };
-    if (!p.readable) return { ok: false, text: t("This file is damaged: it has no readable PDF pages in it."), title: `${name} is damaged` };
-    if (!text) return { ok: false, text: `This PDF has ${p.pages} page${p.pages === 1 ? '' : 's'} but no text in it. Its pages are most likely pictures, for example a scan.`, title: `No text in ${name}` };
+    if (p.locked) return { ok: false, text: t("This PDF is locked with a password, so it cannot be read without it."), title: t("{0} is locked", name) };
+    if (!p.readable) return { ok: false, text: t("This file is damaged: it has no readable PDF pages in it."), title: t("{0} is damaged", name) };
+    if (!text) return { ok: false, text: `This PDF has ${p.pages} page${p.pages === 1 ? '' : 's'} but no text in it. Its pages are most likely pictures, for example a scan.`, title: t("No text in {0}", name) };
   } else {
     const z = readZip(buf);
     text = ext === '.docx' ? docxText(z) : ext === '.xlsx' || ext === '.xlsm' ? xlsxText(z) : ext === '.pptx' ? pptxText(z) : ext === '.odt' ? odtText(z) : '';
@@ -463,9 +464,9 @@ export async function writeDoc(file: string, content: string): Promise<DocResult
   if (ext === '.docx') buf = buildDocx(content);
   else if (ext === '.xlsx') buf = buildXlsx(content);
   else if (ext === '.pdf') buf = await buildPdf(content);
-  else return { ok: false, text: `Writing ${ext} files is not supported. Write .docx (markdown), .xlsx (CSV), .pdf (markdown), or a text format instead.`, title: `Cannot write ${ext}` };
+  else return { ok: false, text: `Writing ${ext} files is not supported. Write .docx (markdown), .xlsx (CSV), .pdf (markdown), or a text format instead.`, title: t("Cannot write {0}", ext) };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, buf);
   const lines = content.split('\n').length;
-  return { ok: true, text: content.slice(0, UI_MAX), model: `${existed ? t("Overwrote") : t("Created")} ${file} (${(buf.length / 1024).toFixed(0)} KB).`, title: `${existed ? t("Rewrote") : t("Created")} ${name}`, path: file, added: lines, removed: 0 };
+  return { ok: true, text: content.slice(0, UI_MAX), model: `${existed ? t("Overwrote") : t("Created")} ${file} (${(buf.length / 1024).toFixed(0)} KB).`, title: `${existed ? t("Rewrote") : t("Created")} ${name}`, path: file, added: lines, removed: 0, made: existed ? 'edited' : 'created' };
 }

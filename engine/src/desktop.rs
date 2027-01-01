@@ -1993,7 +1993,7 @@ pub fn tool(c: &ToolCall) -> ToolOut {
             let title = if first.starts_with("Clicked ") { first.trim_end_matches('.').to_string() } else { title };
             #[cfg(target_os = "linux")]
             let title = if action == "close" && first.contains("is still open") { first.split(" is still open").next().map(|w| format!("Could not close {w}")).unwrap_or(title) } else { title };
-            ToolOut { ok: true, model: text.clone(), title, detail: first, path: None, added: 0, removed: 0 }
+            ToolOut { ok: true, model: text.clone(), title, detail: first, path: None, added: 0, removed: 0, made: None }
         }
         Err(e) => ToolOut::err("Computer action not done", e),
     }

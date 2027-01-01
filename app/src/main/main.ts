@@ -410,7 +410,7 @@ async function runBrowserTool(m: { id: string; call: string; name: string; args?
   } catch (e) {
     r = { ok: false, text: e instanceof Error ? e.message : String(e), title: m.name === 'browser' ? t("Browser error") : t("File error") };
   }
-  engine?.send({ type: 'tool_output', id: m.id, call: m.call, ok: r.ok, text: r.text, title: r.title, model: r.model, path: r.path, added: r.added ?? 0, removed: r.removed ?? 0 });
+  engine?.send({ type: 'tool_output', id: m.id, call: m.call, ok: r.ok, text: r.text, title: r.title, model: r.model, path: r.path, added: r.added ?? 0, removed: r.removed ?? 0, made: r.made });
 }
 function enginePath(): string {
   if (process.env.LMX_ENGINE) return process.env.LMX_ENGINE;

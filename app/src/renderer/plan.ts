@@ -1,5 +1,6 @@
 import { h, icon } from './dom.js';
 import { Part } from './parts.js';
+import { t } from './i18n.js';
 
 export interface PlanState {
   items: string[];
@@ -62,7 +63,7 @@ function dress(el: HTMLElement, v: PlanView, moving: boolean): void {
   const p = v.state;
   const waits = v.waits && !p.asking && !p.over && p.items.length > 0;
   const note = el.querySelector<HTMLElement>('.plan-count')!;
-  const text = waits ? 'Waiting for you' : '';
+  const text = waits ? t("Waiting for you") : '';
   if (note.textContent !== text) note.textContent = text;
   el.classList.toggle('asking', !!p.asking && !p.items.length);
   if (v.leaves !== undefined && !el.classList.contains('leaves')) {
@@ -100,11 +101,11 @@ export function planPart(v: PlanView): Part {
     key: 'plan',
     sig: String(++changes),
     make: () => {
-      const el = h('section', { class: 'plan-card', 'aria-label': 'Plan' },
+      const el = h('section', { class: 'plan-card', 'aria-label': t("Plan") },
         h('button', { class: 'plan-head', type: 'button', 'aria-expanded': 'true', onclick: () => {
           const shut = el.classList.toggle('shut');
           el.querySelector('.plan-head')?.setAttribute('aria-expanded', String(!shut));
-        } }, h('span', { class: 'plan-title' }, 'Plan'), h('span', { class: 'plan-count' }), h('span', { class: 'think-chev' }, icon('chevron', 13))),
+        } }, h('span', { class: 'plan-title' }, t("Plan")), h('span', { class: 'plan-count' }), h('span', { class: 'think-chev' }, icon('chevron', 13))),
         h('div', { class: 'plan-wait' }), h('div', { class: 'plan-wait short' }),
         h('div', { class: 'plan-body' }, h('ol', { class: 'plan-list' })));
       dress(el, v, false);

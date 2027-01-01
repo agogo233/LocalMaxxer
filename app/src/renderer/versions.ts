@@ -27,9 +27,9 @@ const PREFER = ['unsloth', 'ggml-org', 'google', 'openai', t("LiquidAI"), t("Qwe
 export function openVersions(model: { id: string; name: string }, pc: { ram: number; vram: number }): void {
   if (document.querySelector('.pal-back')) return;
   const list = h('div', { class: 'vr-list' }, h('div', { class: 'vr-loading' }, h('span', { class: 'spinner-sm' }), t("Looking up every version on Hugging Face…")));
-  const back = h('div', { class: 'pal-back' }, h('div', { class: 'pal vr', role: 'dialog', 'aria-label': `Versions of ${model.name}` },
+  const back = h('div', { class: 'pal-back' }, h('div', { class: 'pal vr', role: 'dialog', 'aria-label': t("Versions of {0}", model.name) },
     h('div', { class: 'vr-head' },
-      h('div', null, h('div', { class: 'vr-title' }, model.name), h('div', { class: 'vr-sub' }, `All versions, grouped by the PCs they run on. This ${PC}: ${fmt(pc.vram, 0)} GB graphics + ${fmt(pc.ram, 0)} GB RAM.`)),
+      h('div', null, h('div', { class: 'vr-title' }, model.name), h('div', { class: 'vr-sub' }, t("All versions, grouped by the PCs they run on. This {0}: {1} GB graphics + {2} GB RAM.", PC, fmt(pc.vram, 0), fmt(pc.ram, 0)))),
       h('button', { class: 'modal-x', type: 'button', 'aria-label': t("Close"), onclick: () => close() }, icon('close', 15)),
     ),
     list,
@@ -52,7 +52,7 @@ export function openVersions(model: { id: string; name: string }, pc: { ram: num
     const r = await window.lmx.modelRepos(model.id);
     const repos = r?.repos ?? [];
     if (!repos.length) {
-      list.replaceChildren(h('div', { class: 'vr-empty' }, r?.error ? `Could not reach Hugging Face: ${r.error}` : t("No downloadable versions found for this model yet.")));
+      list.replaceChildren(h('div', { class: 'vr-empty' }, r?.error ? t("Could not reach Hugging Face: {0}", r.error) : t("No downloadable versions found for this model yet.")));
       return;
     }
     const infos = (await Promise.all(repos.map((repo) => window.lmx.hubRepo(repo, model.id)))).filter((x): x is HubRepo => !!x);
@@ -91,8 +91,8 @@ export function openVersions(model: { id: string; name: string }, pc: { ram: num
       slot.replaceChildren(known ? downloadPanel(model.id, { variant: x.id, removable: true }) : h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => void start() }, icon('download', 14), 'Download'));
       return h('div', { class: 'vr-row' },
         h('div', { class: 'vr-main' },
-          h('div', { class: 'vr-label' }, x.label, fits ? h('span', { class: 'vr-fit' }, `Fits this ${PC}`) : null),
-          h('div', { class: 'vr-note' }, `${fmt(x.bytes / 1e9, 1)} GB · from ${x.author}`),
+          h('div', { class: 'vr-label' }, x.label, fits ? h('span', { class: 'vr-fit' }, t("Fits this {0}", PC)) : null),
+          h('div', { class: 'vr-note' }, t("{0} GB · from {1}", fmt(x.bytes / 1e9, 1), x.author)),
         ),
         slot,
       );

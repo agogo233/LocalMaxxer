@@ -53,7 +53,7 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
         h('div', { class: 'feature-row' },
           feature('gpu', mac ? t("Built for your Mac") : t("Built for 8GB GPUs"), t("Smart loading runs big models on everyday hardware.")),
           feature('gauge', t("Tuned to your hardware"), t("A quick speed test finds the best setup for you.")),
-          feature('layers', t("Private & offline"), `Models run on your ${PC}, and your chats stay there.`),
+          feature('layers', t("Private & offline"), t("Models run on your {0}, and your chats stay there.", PC)),
         ),
         h('div', { class: 'actions' },
           h('button', { class: 'btn btn-primary btn-lg', onclick: () => show('name') }, t("Get started"), icon('arrowRight', 18)),
@@ -67,7 +67,7 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
     const input = nameInput(go);
     body.append(
       h('div', { class: 'panel-head me-ask' }, meFace(72), h('h2', null, t("Choose a display name")), input,
-        h('p', { class: 'sub me-default' }, h('span', { class: 'me-info', role: 'img', 'data-tip': nameNote, 'aria-label': nameNote }, icon('info', 16)), `Default will say “${NOBODY}” if not selected`)),
+        h('p', { class: 'sub me-default' }, h('span', { class: 'me-info', role: 'img', 'data-tip': nameNote, 'aria-label': nameNote }, icon('info', 16)), t("Default will say “{0}” if not selected", NOBODY))),
       h('div', { class: 'actions' },
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => show('welcome') }, t("Back")),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: go }, t("Continue"), icon('arrowRight', 16))),
@@ -100,7 +100,7 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
     const bar = h('div', { class: 'progress-fill' });
     const status = h('div', { class: 'scan-status' }, t("Reading your hardware…"));
     body.append(
-      h('div', { class: 'panel-head' }, h('h2', null, `Getting to know your ${PC}`), h('p', { class: 'sub' }, t("A few seconds of quick measurements. Nothing leaves your computer."))),
+      h('div', { class: 'panel-head' }, h('h2', null, t("Getting to know your {0}", PC)), h('p', { class: 'sub' }, t("A few seconds of quick measurements. Nothing leaves your computer."))),
       h('div', { class: 'card scan-card' }, list, h('div', { class: 'progress' }, bar), status),
     );
 
@@ -160,7 +160,7 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
         await sleep(650);
         show('pc');
       } catch (e) {
-        status.textContent = `Scan failed: ${(e as Error).message}`;
+        status.textContent = t("Scan failed: {0}", (e as Error).message);
         status.classList.add('error');
         body.append(h('div', { class: 'actions' }, h('button', { class: 'btn btn-ghost', onclick: () => show('scan') }, icon('refresh', 16), t("Try again"))));
       }
@@ -172,7 +172,7 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
     const g = primaryGpu(hw);
     const tier = plan.tier;
     const blurb: Record<string, string> = {
-      '8gb': `This is exactly the kind of ${PC} LocalMaxxer is built for.`,
+      '8gb': t("This is exactly the kind of {0} LocalMaxxer is built for.", PC),
       '6gb': t("A smaller GPU works fine: the always-on part of the model lives on it, experts stream from RAM."),
       '4gb': t("A 4GB card still helps: LocalMaxxer keeps the core of the model on it and runs experts from RAM."),
       cpu: t("No supported GPU found — LocalMaxxer will run models on your CPU. Expect slower, but usable, speeds."),
@@ -205,7 +205,7 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
             ])
           : hwCard('gpu', t("Graphics"), t("None detected"), [[t("Mode"), t("CPU only")]]),
       ),
-      h('div', { class: t("card how") },
+      h('div', { class: 'card how' },
         h('div', { class: 'how-title' }, icon('gauge', 16), t("How LocalMaxxer will use it")),
         h('ul', null,
           g ? h('li', null, h('b', null, t("GPU: ")), `${g.backend} · ${gpuKernelName(g.kernel_path)}`) : h('li', null, h('b', null, t("GPU: ")), t("not used")),
@@ -327,7 +327,7 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
       },
     });
     body.append(
-      h('div', { class: 'panel-head' }, h('h2', null, t("Choose a model")), h('p', { class: 'sub' }, `We picked the best fit for ${fmt(ram)} GB of RAM. You can add or switch models any time in Settings.`)),
+      h('div', { class: 'panel-head' }, h('h2', null, t("Choose a model")), h('p', { class: 'sub' }, t("We picked the best fit for {0} GB of RAM. You can add or switch models any time in Settings.", fmt(ram)))),
       list,
       importer,
       h('div', { class: 'actions' },
@@ -423,10 +423,10 @@ export function runOnboarding(root: HTMLElement, startAt: Step, onDone: (r: Onbo
     const have = st?.status === 'done';
     store.save('onboarded', true);
     body.append(
-      h('div', { class: t("hero ready") },
+      h('div', { class: 'hero ready' },
         h('div', { class: 'hero-logo' }, logo(56)),
         h('h1', { class: 'hero-title' }, t("Welcome to LocalMaxxer")),
-        h('p', { class: 'lead' }, !m ? t("Pick a model any time in Settings.") : have ? `${m.name} is downloaded and ready. Say hi.` : `Your model is ${m.name}${st ? ` (${st.label})` : ''}. It downloads once, stays on this ${PC} and is checked for integrity before use.`),
+        h('p', { class: 'lead' }, !m ? t("Pick a model any time in Settings.") : have ? t("{0} is downloaded and ready. Say hi.", m.name) : t("Your model is {0}{1}. It downloads once, stays on this {2} and is checked for integrity before use.", m.name, st ? t(" ({0})", st.label) : '', PC)),
         m && st ? h('div', { class: 'card dl-card' }, downloadPanel(m.id, { variant: st.variant })) : null,
         m && !have ? h('p', { class: 'sub' }, t("You can open LocalMaxxer while it downloads. Chat starts as soon as it finishes.")) : null,
         h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary btn-lg', onclick: () => hw && plan && onDone({ hw, bench, plan, modelId }) }, t("Open LocalMaxxer"), icon('arrowRight', 18))),

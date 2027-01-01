@@ -224,7 +224,7 @@ export function createClipView(deps: ClipDeps) {
       const frac = total ? done / total : 0;
       const gbs = (n: number) => `${(n / 1e9).toFixed(1)} GB`;
       const left = speed > 0 ? Math.max(0, (total - done) / speed) : 0;
-      const mins = left >= 60 ? `about ${Math.ceil(left / 60)} min left` : left > 0 ? t("less than a minute left") : '';
+      const mins = left >= 60 ? t("about {0} min left", Math.ceil(left / 60)) : left > 0 ? t("less than a minute left") : '';
       const next = `${live}|${err}|${started}|${Math.round(frac * 400)}|${Math.round(speed / 1e5)}|${total}`;
       if (next === sig) return;
       sig = next;
@@ -235,13 +235,13 @@ export function createClipView(deps: ClipDeps) {
       append(card, [
         h('div', { class: 'iv-dl-ic' }, icon('film', 22)),
         h('div', { class: 'dl-title' }, live ? t("Downloading the video model") : started && !err ? t("Download paused") : t("Download the video model to start")),
-        h('div', { class: 'dl-sub' }, `${clipName()}, ${gbs(total)}. Saved on this ${PC}.`),
+        h('div', { class: 'dl-sub' }, t("{0}, {1}. Saved on this {2}.", clipName(), gbs(total), PC)),
         started || live ? h('div', { class: 'iv-dl-bar' }, h('div', { class: 'iv-dl-fill', style: { width: `${(frac * 100).toFixed(1)}%` } })) : null,
-        started || live ? h('div', { class: 'iv-dl-meta' }, [`${gbs(done)} of ${gbs(total)}`, live && speed > 0 ? `${(speed / 1e6).toFixed(1)} MB/s` : '', live ? mins : ''].filter(Boolean).join(' · ')) : null,
+        started || live ? h('div', { class: 'iv-dl-meta' }, [t("{0} of {1}", gbs(done), gbs(total)), live && speed > 0 ? t("{0} MB/s", (speed / 1e6).toFixed(1)) : '', live ? mins : ''].filter(Boolean).join(' · ')) : null,
         err ? h('div', { class: 'iv-dl-err' }, err) : null,
         live
-          ? h('button', { class: 'btn btn-ghost iv-dl-btn', type: 'button', onclick: pause }, icon('pause', 15), 'Pause')
-          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startClipDownload() }, icon(err ? 'retry' : 'download', 15), err ? t("Try again") : started ? t("Resume download") : `Download · ${gbs(total)}`),
+          ? h('button', { class: 'btn btn-ghost iv-dl-btn', type: 'button', onclick: pause }, icon('pause', 15), t("Pause"))
+          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startClipDownload() }, icon(err ? 'retry' : 'download', 15), err ? t("Try again") : started ? t("Resume download") : t("Download · {0}", gbs(total))),
       ]);
     });
     return card;
@@ -260,7 +260,7 @@ export function createClipView(deps: ClipDeps) {
       frame,
       h('div', { class: 'iv-meta' },
         h('div', { class: 'iv-prompt', title: item.prompt }, item.prompt),
-        h('div', { class: 'iv-sub' }, [`${item.width}×${item.height}`, `${item.duration.toFixed(1)} s`, item.audio ? t("with sound") : '', item.ms ? `made in ${Math.round(item.ms / 60000) >= 1 ? `${Math.round(item.ms / 60000)} min` : `${Math.round(item.ms / 1000)} s`}` : ''].filter(Boolean).join(' · ')),
+        h('div', { class: 'iv-sub' }, [`${item.width}×${item.height}`, `${item.duration.toFixed(1)} s`, item.audio ? t("with sound") : '', item.ms ? t("made in {0}", Math.round(item.ms / 60000) >= 1 ? `${Math.round(item.ms / 60000)} min` : `${Math.round(item.ms / 1000)} s`) : ''].filter(Boolean).join(' · ')),
         h('div', { class: 'iv-acts' },
           h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.open(item.path) }, icon('play', 14), h('span', null, t("Open in player"))),
           h('button', { class: 'copy-btn', type: 'button', onclick: () => deps.showItem(item.path) }, icon('folder', 14), h('span', null, t("Show in folder"))),
@@ -315,7 +315,7 @@ export function createClipView(deps: ClipDeps) {
     wait.arc.setAttribute('stroke-dasharray', `${(Math.max(0.01, p) * RING).toFixed(1)} ${RING.toFixed(1)}`);
     wait.pct.textContent = `${Math.round(p * 100)}%`;
     wait.stage.textContent = STAGE[r.stage] ?? t("Starting");
-    wait.time.textContent = left !== null ? `${clock(secs)} so far · about ${clock(Math.max(1, left))} left` : `${clock(secs)} so far`;
+    wait.time.textContent = left !== null ? t("{0} so far · about {1} left", clock(secs), clock(Math.max(1, left))) : t("{0} so far", clock(secs));
     wait.edge.style.setProperty('width', `${(p * 100).toFixed(1)}%`);
     return wait.root;
   }
@@ -344,7 +344,7 @@ export function createClipView(deps: ClipDeps) {
     stage.replaceChildren(
       h('div', { class: 'iv-empty' },
         h('h1', { class: 'greet' }, t("What should we film?")),
-        h('p', { class: 'sub' }, deps.chatBusy() ? t("The chat is busy. Videos start when it is free.") : `${clipName()} running privately on your ${PC}`),
+        h('p', { class: 'sub' }, deps.chatBusy() ? t("The chat is busy. Videos start when it is free.") : t("{0} running privately on your {1}", clipName(), PC)),
         engineSeg('h3', (e) => deps.setEngine(e)),
       ),
     );

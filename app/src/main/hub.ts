@@ -38,7 +38,7 @@ export interface RepoListing {
 
 export async function repoListing(repo: string): Promise<RepoListing> {
   const info = await getJson<{ sha?: string }>(`${HUB}/api/models/${repo}`);
-  if (!info.sha) throw new Error(`Could not read ${repo}`);
+  if (!info.sha) throw new Error(t("Could not read {0}", repo));
   const tree = await getJson<TreeEntry[]>(`${HUB}/api/models/${repo}/tree/${info.sha}?recursive=true`);
   const files = tree.filter((t) => t.type === 'file' && t.lfs?.oid && /^[0-9a-f]{64}$/.test(t.lfs.oid)).map((t) => ({ path: t.path, bytes: t.lfs!.size, sha256: t.lfs!.oid }));
   return { repo, sha: info.sha, files };
@@ -230,7 +230,7 @@ export async function probeGguf(repo: string, revision: string, path: string): P
   const url = `${HUB}/${repo}/resolve/${revision}/${path.split('/').map(encodeURIComponent).join('/')}`;
   for (const n of [1 << 20, 4 << 20, 16 << 20]) {
     const r = await net.fetch(url, { headers: { 'User-Agent': t("LocalMaxxer"), Range: `bytes=0-${n - 1}` }, credentials: 'omit' });
-    if (!r.ok && r.status !== 206) throw new Error(`Could not read the model header (${r.status})`);
+    if (!r.ok && r.status !== 206) throw new Error(t("Could not read the model header ({0})", r.status));
     const b = Buffer.from(await r.arrayBuffer());
     const p = parseHeader(b);
     if (p !== 'more') return p;

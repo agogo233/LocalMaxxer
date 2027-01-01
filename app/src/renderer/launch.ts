@@ -2,6 +2,7 @@ import { LOGO_L, LOGO_M, LOGO_ORANGE, h, icon } from './dom.js';
 import * as store from './store.js';
 import { overButtons } from './cover.js';
 import { M4, Skin, Stage3D, V3, at, ball, block, clamp, coil, lathe, limb, mix, move, outBack, outCubic, paint, pillow, ring, round, size, slant, smooth, span, spot, tile, tube, turn } from './stage3d.js';
+import { t } from './i18n.js';
 
 type Scene = 'idle' | 'count' | 'lift' | 'unwind' | 'end' | 'rest';
 
@@ -11,10 +12,12 @@ const LAND = (100 + (74 * 360) / 2.7) / TOP;
 const BEAT = 1.2;
 const LAST: Record<Scene, number> = { idle: 0, count: 5 * BEAT + 0.3, lift: 3.6, unwind: 3, end: 5.2, rest: 0 };
 const NEXT: Record<Scene, Scene> = { idle: 'count', count: 'lift', lift: 'unwind', unwind: 'end', end: 'rest', rest: 'rest' };
-const CALL = 'Press the button to reset your usage limit';
-const DOWN = ['$20 a month', '$100 a month', '$200 a month', 'And there’s still', 'a fucking limit'];
-const BYE = ['Keep it', 'Now the limit can wait 5 hours'];
-const AFTER = 'Unlimited usage activated';
+const CALL = t("Press the button to reset your usage limit");
+const DOWN = [t("$20 a month"), t("$100 a month"), t("$200 a month"), t("And there’s still"), t("a fucking limit")];
+const BYE = [t("Keep it"), t("Now the limit can wait 5 hours")];
+const AFTER = t("Unlimited usage activated");
+const UNWIND_A = t("Giving it all back");
+const UNWIND_B = t("And it stays there");
 
 const curl = (u: number): V3 => {
   const a = u * PI * 2;
@@ -125,18 +128,18 @@ export function playLaunch(): void {
 
   const clock = h('span', { class: 'lx-clock' }, '4:59:59');
   let left = 5 * 3600 - 1;
-  const meters = [['Session', 97], ['Week', 88]].map(([name, v]) => {
+  const meters = [[t("Session"), 97], [t("Week"), 88]].map(([name, v]) => {
     const fill = h('i', { style: { width: `${v}%` } });
-    const pct = h('span', { class: 'lx-pct' }, `${v}% used`);
+    const pct = h('span', { class: 'lx-pct' }, t("{0}% used", v));
     return { fill, pct, v: Number(v), row: h('div', { class: 'lx-meter' }, h('span', null, String(name)), h('span', { class: 'lx-bar' }, fill), pct) };
   });
-  const until = h('div', { class: 'lx-until' }, 'Resets in ', clock);
-  const press = h('button', { class: `lx-stage ${s ? '' : 'flat'}`, type: 'button', 'aria-label': 'Reset usage', onclick: () => fire() }, s ? canvas : h('span', { class: 'lx-plain' }, 'RESET')) as HTMLButtonElement;
+  const until = h('div', { class: 'lx-until' }, t("Resets in "), clock);
+  const press = h('button', { class: `lx-stage ${s ? '' : 'flat'}`, type: 'button', 'aria-label': t("Reset usage"), onclick: () => fire() }, s ? canvas : h('span', { class: 'lx-plain' }, 'RESET')) as HTMLButtonElement;
   const say = h('div', { class: 'lx-say', role: 'status' });
   const foot = h('div', { class: 'lx-foot' }, say);
-  const box = h('div', { class: 'modal lx', tabindex: '-1', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Usage limits' },
-    h('button', { class: 'modal-x', type: 'button', 'aria-label': 'Close', onclick: () => close() }, icon('close', 15)),
-    h('h3', null, 'Usage limits'),
+  const box = h('div', { class: 'modal lx', tabindex: '-1', role: 'dialog', 'aria-modal': 'true', 'aria-label': t("Usage limits") },
+    h('button', { class: 'modal-x', type: 'button', 'aria-label': t("Close"), onclick: () => close() }, icon('close', 15)),
+    h('h3', null, t("Usage limits")),
     ...meters.map((m) => m.row),
     until, press, foot);
   const back = h('div', { class: 'modal-back' }, box);
@@ -200,8 +203,8 @@ export function playLaunch(): void {
     delete line.dataset.said;
     line.replaceChildren();
     if (next === 'end') {
-      num.replaceChildren(h('span', { class: 'lx-clip' }, h('span', { class: 'lx-slide' }, 'No ', h('b', null, 'limits'))));
-      later(() => scene === 'end' && talk(line, 'It’s your own damn GPU.'), 1150);
+      num.replaceChildren(h('span', { class: 'lx-clip' }, h('span', { class: 'lx-slide' }, t("No "), h('b', null, t("limits")))));
+      later(() => scene === 'end' && talk(line, t("It’s your own damn GPU.")), 1150);
     }
   }
 
@@ -245,19 +248,19 @@ export function playLaunch(): void {
   function rest() {
     scene = 'rest';
     began = performance.now();
-    press.setAttribute('aria-label', 'Reset usage again');
+    press.setAttribute('aria-label', t("Reset usage again"));
     const first = runs === 0;
     for (const m of meters) {
       m.fill.style.width = '0%';
       if (first) for (let i = 0; i <= 24; i++) later(() => {
-        m.pct.textContent = i === 24 ? 'Unlimited' : `${Math.round(m.v * (1 - i / 24) ** 2)}% used`;
+        m.pct.textContent = i === 24 ? t("Unlimited") : t("{0}% used", Math.round(m.v * (1 - i / 24) ** 2));
         m.pct.classList.toggle('free', i === 24);
       }, 260 + i * 42);
     }
-    until.replaceChildren('Resets in ', h('span', { class: 'lx-clock' }, 'never'));
+    until.replaceChildren(t("Resets in "), h('span', { class: 'lx-clock' }, t("never")));
     talk(say, AFTER);
     runs += 1;
-    if (!foot.querySelector('.lx-again')) foot.append(h('button', { class: 'btn btn-sm btn-ghost lx-again', type: 'button', onclick: () => fire() }, icon('refresh', 14), 'Reset again'));
+    if (!foot.querySelector('.lx-again')) foot.append(h('button', { class: 'btn btn-sm btn-ghost lx-again', type: 'button', onclick: () => fire() }, icon('refresh', 14), t("Reset again")));
     box.focus({ preventScroll: true });
   }
 
@@ -322,7 +325,7 @@ export function playLaunch(): void {
     dial(v, t < 2.25 ? (drop(t + 0.01) - drop(t - 0.01)) / 0.02 : 0, t < 2.25 ? mix(11, 2.6, outCubic(span(t, 0.25, 2.25))) : 2.6 + Math.exp(-(t - 2.25) * 4) * Math.sin((t - 2.25) * 24) * 0.35, 1 - span(t, 0.1, 1.6), t);
     num.textContent = `${t < 2.25 ? Math.round(v).toLocaleString('en-US') : 0}%`;
     num.style.setProperty('--s', String(1 + 0.28 * clamp(v / TOP)));
-    talk(line, t < 2.25 ? 'Giving it all back' : 'And it stays there');
+    talk(line, t < 2.25 ? UNWIND_A : UNWIND_B);
   }
 
   function rocket(m: M4, fear: number, fire1: number, t: number) {

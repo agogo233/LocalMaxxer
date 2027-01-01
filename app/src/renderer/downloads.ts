@@ -113,27 +113,27 @@ function eta(s: DlState): string {
   const secs = (s.total - s.done) / s.speed;
   if (secs < 90) return t("less than 2 min left");
   const mins = Math.round(secs / 60);
-  if (mins < 60) return `about ${mins} min left`;
-  return `about ${Math.floor(mins / 60)} h ${mins % 60} min left`;
+  if (mins < 60) return t("about {0} min left", mins);
+  return t("about {0} h {1} min left", Math.floor(mins / 60), mins % 60);
 }
 
 export function downloadLine(s: DlState): string {
   switch (s.status) {
     case 'missing':
-      return `${size(s.total)} download`;
+      return t("{0} download", size(s.total));
     case 'downloading':
-      if (s.wait) return `${size(s.done)} of ${size(s.total)} · ${s.wait}…`;
-      return [`${size(s.done)} of ${size(s.total)}`, s.speed > 0 ? `${fmt(s.speed / 1e6)} MB/s` : 'starting…', eta(s)].filter(Boolean).join(' · ');
+      if (s.wait) return t("{0} of {1} · {2}…", size(s.done), size(s.total), s.wait);
+      return [t("{0} of {1}", size(s.done), size(s.total)), s.speed > 0 ? t("{0} MB/s", fmt(s.speed / 1e6)) : t("starting…"), eta(s)].filter(Boolean).join(' · ');
     case 'checking':
-      return s.done > 0 ? `Checking the files on your drive… ${size(s.done)} of ${size(s.total)}` : t("Getting ready…");
+      return s.done > 0 ? t("Checking the files on your drive… {0} of {1}", size(s.done), size(s.total)) : t("Getting ready…");
     case 'verifying':
       return s.wait ? `${s.wait}…` : t("Verifying the file…");
     case 'preparing':
       return t("Getting the model ready. This takes a few minutes, once…");
     case 'paused':
-      return `Paused at ${size(s.done)} of ${size(s.total)}`;
+      return t("Paused at {0} of {1}", size(s.done), size(s.total));
     case 'done':
-      return `Downloaded · ${size(s.total)}`;
+      return t("Downloaded · {0}", size(s.total));
     case 'error':
       return s.error ?? t("Download failed");
   }

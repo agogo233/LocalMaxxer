@@ -2,6 +2,7 @@ import { Bot } from './bots.js';
 import { Mood, botAvatar } from './botface.js';
 import { h, icon } from './dom.js';
 import { Way, track3d } from './figure3d.js';
+import { t as tr } from './i18n.js';
 
 export interface RingOpts {
   width: number;
@@ -97,7 +98,7 @@ export function ring(o: RingOpts): HTMLElement {
     const b = o.bots[i];
     const look = b ? (botAvatar(b.look, () => o.mood(i), face) as unknown as Node) : icon('alert', face / 2);
     const here = spot(slotOf(i) / slots);
-    const name = b?.name ?? 'Deleted bot';
+    const name = b?.name ?? tr("Deleted bot");
     const e = h('button', { class: `rg-bot ${b ? '' : 'gone'} ${o.picked === i ? 'picked' : ''}`, type: 'button', title: name, 'aria-label': name }, look);
     put(e, here);
     let start: [number, number] | null = null;
@@ -135,9 +136,9 @@ export function ring(o: RingOpts): HTMLElement {
     put(e, spot(u));
     el.append(e);
   };
-  if (from + many >= all) round(icon('plus', 19) as unknown as Node, 'Add a bot', slotOf(n) / slots, o.picked === n ? 'picked' : '', () => o.pick(n));
-  if (less) round(document.createTextNode(`+${less}`), `${less} before`, 0, 'turn', () => o.pick(Math.max(0, from - Math.ceil(many / 2))));
-  if (more) round(document.createTextNode(`+${more}`), `${more} after`, (slots - 1) / slots, 'turn', () => o.pick(Math.min(n, from + many - 1 + Math.ceil(many / 2))));
+  if (from + many >= all) round(icon('plus', 19) as unknown as Node, tr("Add a bot"), slotOf(n) / slots, o.picked === n ? 'picked' : '', () => o.pick(n));
+  if (less) round(document.createTextNode(`+${less}`), tr("{0} before", less), 0, 'turn', () => o.pick(Math.max(0, from - Math.ceil(many / 2))));
+  if (more) round(document.createTextNode(`+${more}`), tr("{0} after", more), (slots - 1) / slots, 'turn', () => o.pick(Math.min(n, from + many - 1 + Math.ceil(many / 2))));
   if (long) {
     el.addEventListener('wheel', (e) => {
       if ((e.target as HTMLElement).closest('.rg-mid textarea, .rg-picks')) return;

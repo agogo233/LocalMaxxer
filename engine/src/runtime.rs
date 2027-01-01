@@ -1339,7 +1339,7 @@ fn run(gpu: &mut Option<GpuState>, cpu: &model::Model, s: &mut model::Session, t
 
 pub enum AgentMsg {
     Decision { call: String, allow: bool, always: bool },
-    Output { call: String, ok: bool, text: String, title: Option<String>, model: Option<String>, path: Option<String>, added: usize, removed: usize, shots: String },
+    Output { call: String, ok: bool, text: String, title: Option<String>, model: Option<String>, path: Option<String>, added: usize, removed: usize, shots: String, made: Option<String> },
     Answer { call: String, text: String },
 }
 
@@ -3161,7 +3161,7 @@ fn run_tool(id: &str, cid: &str, room: usize, call: &tokenizer::ToolCall, cfg: &
     let out = if call.name == "ask" || call.name == "ask_user" {
         ipc::send(&base().set("type", "tool_question").set("question", tools::arg(call, "question").unwrap_or("")));
         match wait_for(rx, cid, cancel) {
-            Some(AgentMsg::Answer { text, .. }) => tools::ToolOut { ok: true, model: format!("The user answered: {text}"), title: "You answered".into(), detail: text, path: None, added: 0, removed: 0 },
+            Some(AgentMsg::Answer { text, .. }) => tools::ToolOut { ok: true, model: format!("The user answered: {text}"), title: "You answered".into(), detail: text, path: None, added: 0, removed: 0, made: None },
             _ => tools::ToolOut::err("No answer", "The user did not answer."),
         }
     } else if tools::is_delegated(call) {
@@ -3170,7 +3170,7 @@ fn run_tool(id: &str, cid: &str, room: usize, call: &tokenizer::ToolCall, cfg: &
         let slow = tools::arg(call, "action").map(|a| a.trim().eq_ignore_ascii_case("download")).unwrap_or(false);
         let limit = if call.name == "video" { 1500 } else if slow { 200 } else { 75 };
         match wait_until(rx, cid, cancel, Some(Instant::now() + std::time::Duration::from_secs(limit))) {
-            Some(AgentMsg::Output { ok, text, title, model, path, added, removed, shots, .. }) => {
+            Some(AgentMsg::Output { ok, text, title, model, path, added, removed, shots, made, .. }) => {
                 seen = shots;
                 let title = title.unwrap_or_else(|| match tools::arg(call, "action").unwrap_or(call.name.as_str()) {
                     "search" | "web_search" => format!("Searched the web for “{}”", tools::arg(call, "query").unwrap_or("")),
@@ -3178,7 +3178,7 @@ fn run_tool(id: &str, cid: &str, room: usize, call: &tokenizer::ToolCall, cfg: &
                 });
                 let model_text = if text.chars().count() > 6_000 { format!("{}…", &text[..text.char_indices().nth(6_000).map(|x| x.0).unwrap_or(text.len())]) } else { text.clone() };
                 let model_text = model.unwrap_or(model_text);
-                tools::ToolOut { ok, model: if ok { model_text } else { format!("Error: {text}") }, title, detail: text, path, added, removed }
+                tools::ToolOut { ok, model: if ok { model_text } else { format!("Error: {text}") }, title, detail: text, path, added, removed, made }
             }
             _ if cancel.load(Ordering::Relaxed) => tools::ToolOut::err("Stopped", "The action was stopped."),
             _ => tools::ToolOut::err("No response in time", "The browser did not respond in time. Try a different page or answer with what you have."),
@@ -3199,6 +3199,7 @@ fn run_tool(id: &str, cid: &str, room: usize, call: &tokenizer::ToolCall, cfg: &
             .set("path", out.path.clone())
             .set("added", out.added)
             .set("removed", out.removed)
+            .set("made", out.made.clone())
             .set("ms", t0.elapsed().as_millis() as u64),
     );
     if seen.is_empty() || !out.ok { out } else { tools::ToolOut { model: format!("{seen}{}", out.model), ..out } }

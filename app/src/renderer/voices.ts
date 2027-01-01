@@ -2,12 +2,13 @@ import { DlState } from './api.js';
 import { fmt, h, icon } from './dom.js';
 import { running, downloadLine, notifyDownloads, variantsOf, watch } from './downloads.js';
 import { select } from './select.js';
+import { t } from './i18n.js';
 
 export const VIDEO_VOICES: { id: string; label: string }[] = [
-  { id: 'us-male', label: 'US male' },
-  { id: 'us-female', label: 'US female' },
-  { id: 'uk-male', label: 'UK male' },
-  { id: 'uk-female', label: 'UK female' },
+  { id: 'us-male', label: t("US male") },
+  { id: 'us-female', label: t("US female") },
+  { id: 'uk-male', label: t("UK male") },
+  { id: 'uk-female', label: t("UK female") },
 ];
 
 const state = (): DlState | undefined => variantsOf('kokoro').find((x) => x.variant === 'v1');
@@ -40,7 +41,7 @@ export function voiceControl(opts: { cls: string; value: () => string; pick: (v:
   const line = h('div', { class: 'voice-pop-line' });
   const title = h('span', { class: 'voice-pop-title' });
   const action = h('span', { class: 'voice-pop-act' });
-  const pop = h('div', { class: 'voice-pop hidden', role: 'dialog', 'aria-label': 'Voice download' }, h('div', { class: 'voice-pop-top' }, title, p.num, action), p.bar, line);
+  const pop = h('div', { class: 'voice-pop hidden', role: 'dialog', 'aria-label': t("Voice download") }, h('div', { class: 'voice-pop-top' }, title, p.num, action), p.bar, line);
   let shown = '';
   let was = '';
   const onDoc = (e: Event) => {
@@ -65,13 +66,13 @@ export function voiceControl(opts: { cls: string; value: () => string; pick: (v:
   const sync = () => {
     const s = state();
     const status = s?.status ?? 'missing';
-    const label = status === 'missing' ? 'Voices' : status === 'error' ? 'Try again' : `Voices ${Math.floor(percent(s))}%`;
+    const label = status === 'missing' ? t("Voices") : status === 'error' ? t("Try again") : t("Voices {0}%", Math.floor(percent(s)));
     p.set(s);
-    title.textContent = status === 'done' ? 'Voices are ready' : status === 'paused' ? 'Download paused' : status === 'error' ? 'Download stopped' : status === 'verifying' ? 'Checking the files' : 'Downloading the voices';
-    line.textContent = !s ? '' : status === 'done' ? 'Pick one for your video.' : status === 'missing' ? 'Starting…' : downloadLine(s);
+    title.textContent = status === 'done' ? t("Voices are ready") : status === 'paused' ? t("Download paused") : status === 'error' ? t("Download stopped") : status === 'verifying' ? t("Checking the files") : t("Downloading the voices");
+    line.textContent = !s ? '' : status === 'done' ? t("Pick one for your video.") : status === 'missing' ? t("Starting…") : downloadLine(s);
     pop.classList.toggle('bad', status === 'error');
     if (status !== was) {
-      action.replaceChildren(...(status === 'paused' || status === 'error' ? [small('Resume', 'play', () => act('start'))] : busy(s) ? [small('Pause', 'pause', () => act('pause'))] : []));
+      action.replaceChildren(...(status === 'paused' || status === 'error' ? [small(t("Resume"), 'play', () => act('start'))] : busy(s) ? [small(t("Pause"), 'pause', () => act('pause'))] : []));
       if (status === 'done' && was && popped) window.setTimeout(close, 1400);
       was = status;
     }
@@ -79,11 +80,11 @@ export function voiceControl(opts: { cls: string; value: () => string; pick: (v:
     if (key === shown) return;
     shown = key;
     const ctl = status === 'done'
-      ? select([{ value: 'off', label: 'No voice' }, ...VIDEO_VOICES.map((v) => ({ value: v.id, label: v.label }))], opts.value(), opts.pick, { cls: opts.cls, title: 'Voice that reads the video out loud', up: true, disabled: opts.disabled() })
+      ? select([{ value: 'off', label: t("No voice") }, ...VIDEO_VOICES.map((v) => ({ value: v.id, label: v.label }))], opts.value(), opts.pick, { cls: opts.cls, title: t("Voice that reads the video out loud"), up: true, disabled: opts.disabled() })
       : h('button', {
           class: `${opts.cls} voice-get ${busy(s) ? 'on' : ''}`,
           type: 'button',
-          title: status === 'missing' ? `Download the voices that read your videos out loud (${megabytes(s)})` : 'Show the download',
+          title: status === 'missing' ? t("Download the voices that read your videos out loud ({0})", megabytes(s)) : t("Show the download"),
           disabled: opts.disabled(),
           onclick: () => {
             if (status === 'missing' || status === 'error') {
@@ -104,7 +105,7 @@ export function voiceControl(opts: { cls: string; value: () => string; pick: (v:
 export function voiceSettings(): HTMLElement {
   const sub = h('div', { class: 'set-sub' });
   const acts = h('div', { class: 'row-acts' });
-  const row = h('div', { class: 'set-row' }, h('div', { class: 'set-text' }, h('div', { class: 'set-title' }, 'Video voices'), sub), acts);
+  const row = h('div', { class: 'set-row' }, h('div', { class: 'set-text' }, h('div', { class: 'set-title' }, t("Video voices")), sub), acts);
   const p = progress();
   let shown = '';
   let sure = false;
@@ -112,7 +113,7 @@ export function voiceSettings(): HTMLElement {
     const s = state();
     const status = s?.status ?? 'missing';
     p.set(s);
-    sub.textContent = !s || status === 'missing' || status === 'done' ? 'Read your videos out loud. Pick one in the Video tab.' : downloadLine(s);
+    sub.textContent = !s || status === 'missing' || status === 'done' ? t("Read your videos out loud. Pick one in the Video tab.") : downloadLine(s);
     const key = `${status}|${sure}`;
     if (key === shown) return;
     shown = key;
@@ -131,12 +132,12 @@ export function voiceSettings(): HTMLElement {
     };
     acts.replaceChildren(
       ...(status === 'done'
-        ? [h('button', { class: `btn btn-sm ${sure ? 'btn-danger' : 'btn-ghost'}`, type: 'button', onclick: remove }, icon('trash', 14), sure ? 'Click again to delete' : 'Delete')]
+        ? [h('button', { class: `btn btn-sm ${sure ? 'btn-danger' : 'btn-ghost'}`, type: 'button', onclick: remove }, icon('trash', 14), sure ? t("Click again to delete") : t("Delete"))]
         : busy(s)
-          ? [p.bar, p.num, h('button', { class: 'icon-btn sm2', type: 'button', title: 'Pause', 'aria-label': 'Pause', onclick: () => act('pause') }, icon('pause', 15))]
+          ? [p.bar, p.num, h('button', { class: 'icon-btn sm2', type: 'button', title: t("Pause"), 'aria-label': t("Pause"), onclick: () => act('pause') }, icon('pause', 15))]
           : status === 'paused'
-            ? [p.bar, p.num, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => act('start') }, 'Resume')]
-            : [h('button', { class: 'btn btn-sm btn-primary', type: 'button', disabled: !s, onclick: () => act('start') }, icon('download', 14), status === 'error' ? 'Try again' : `Download · ${megabytes(s)}`)]),
+            ? [p.bar, p.num, h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => act('start') }, t("Resume"))]
+            : [h('button', { class: 'btn btn-sm btn-primary', type: 'button', disabled: !s, onclick: () => act('start') }, icon('download', 14), status === 'error' ? t("Try again") : t("Download · {0}", megabytes(s)))]),
     );
   });
   return row;

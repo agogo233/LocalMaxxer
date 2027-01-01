@@ -105,7 +105,7 @@ export class Skills {
     try {
       const st = await fs.stat(file);
       if (!st.isFile()) return { error: t("That is not a file.") };
-      if (st.size > MAX_BYTES) return { error: `This file is ${Math.round(st.size / 1024)} KB. A skill can be up to ${MAX_BYTES / 1024} KB.` };
+      if (st.size > MAX_BYTES) return { error: t("This file is {0} KB. A skill can be up to {1} KB.", Math.round(st.size / 1024), MAX_BYTES / 1024) };
       bytes = await fs.readFile(file);
     } catch {
       return { error: t("That file could not be read.") };
@@ -138,7 +138,7 @@ export class Skills {
       await fs.rename(fresh, dir);
     } catch (e) {
       await fs.rm(fresh, { recursive: true, force: true }).catch(() => {});
-      return { error: `The skill could not be saved: ${e instanceof Error ? e.message : String(e)}` };
+      return { error: t("The skill could not be saved: {0}", e instanceof Error ? e.message : String(e)) };
     }
     const saved = await this.read(id);
     return saved ? { skill: saved.info } : { error: t("The skill was saved but could not be opened again.") };
@@ -152,7 +152,7 @@ export class Skills {
   async write(id: string | null, text: string): Promise<{ skill?: SkillInfo; error?: string }> {
     const body = text.replace(/\r\n/g, '\n').trim();
     if (!split(body).body.trim()) return { error: t("The skill is empty, so there is nothing for the bot to follow.") };
-    if (Buffer.byteLength(body) > MAX_BYTES) return { error: `A skill can be up to ${MAX_BYTES / 1024} KB.` };
+    if (Buffer.byteLength(body) > MAX_BYTES) return { error: t("A skill can be up to {0} KB.", MAX_BYTES / 1024) };
     const { name, description } = describe('skill.md', body);
     let to = id && /^[a-z0-9-]{1,64}$/.test(id) ? id : null;
     if (!to) {
@@ -168,7 +168,7 @@ export class Skills {
       await fs.writeFile(path.join(dir, 'SKILL.md'), body + '\n');
       await fs.writeFile(path.join(dir, 'skill.json'), JSON.stringify({ name, description, added: old.added ?? Date.now(), extras: old.extras ?? 0 }, null, 2));
     } catch (e) {
-      return { error: `The skill could not be saved: ${e instanceof Error ? e.message : String(e)}` };
+      return { error: t("The skill could not be saved: {0}", e instanceof Error ? e.message : String(e)) };
     }
     const saved = await this.read(to);
     return saved ? { skill: saved.info } : { error: t("The skill was saved but could not be opened again.") };

@@ -53,7 +53,7 @@ export function createSkills(deps: SkillDeps) {
     }
     const cur = active();
     if (cur.includes(s.id)) deps.pick(cur.filter((x) => x !== s.id));
-    else if (cur.length >= MAX_ACTIVE) deps.toast(`Up to ${MAX_ACTIVE} skills can be on at once. Turn one off first.`);
+    else if (cur.length >= MAX_ACTIVE) deps.toast(t("Up to {0} skills can be on at once. Turn one off first.", MAX_ACTIVE));
     else deps.pick([...cur, s.id]);
     sync();
   }
@@ -65,7 +65,7 @@ export function createSkills(deps: SkillDeps) {
     }
     if (deps.picked().includes(s.id)) deps.pick(deps.picked().filter((x) => x !== s.id));
     await refresh();
-    deps.toast(`Removed ${s.name}. The file you imported is still where it was.`);
+    deps.toast(t("Removed {0}. The file you imported is still where it was.", s.name));
   }
 
   function renderList() {

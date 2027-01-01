@@ -544,7 +544,7 @@ export class AgentBrowser {
     }
     await sleep(300);
     const more = list.length > 1 ? `\nThis program has ${list.length} windows: ${list.map((x) => x.title || x.url).join(' | ')}` : '';
-    return { ok: true, text: `This is the window of the running program itself. click, type, key, read and find work in it like on a page, and what you do there is real.${more}\n\n${await this.snapshot(true, '', 2_600, 30)}`, title: `Opened the window of ${titleOf(this.cur()) || t("the program")}` };
+    return { ok: true, text: `This is the window of the running program itself. click, type, key, read and find work in it like on a page, and what you do there is real.${more}\n\n${await this.snapshot(true, '', 2_600, 30)}`, title: t("Opened the window of {0}", titleOf(this.cur()) || t("the program")) };
   }
 
   private async load(url: string) {
@@ -676,7 +676,7 @@ export class AgentBrowser {
   }
 
   private async notFound(ref: string | undefined): Promise<BrowserResult> {
-    return { ok: false, text: `There is no element [${ref}]. Use only the numbers in this list:\n\n${await this.snapshot(false).catch(() => '')}`, title: `Element ${ref} not found` };
+    return { ok: false, text: `There is no element [${ref}]. Use only the numbers in this list:\n\n${await this.snapshot(false).catch(() => '')}`, title: t("Element {0} not found", ref) };
   }
 
   async run(args: Record<string, string>, ctx: { workspace?: string; focus?: string } = {}): Promise<BrowserResult> {
@@ -729,9 +729,9 @@ export class AgentBrowser {
           resting.set(site, Date.now() + REST);
           if (r.blocked) checks += 1;
         }
-        if (!r.results.length && checks) return { ok: false, text: t("The search pages want a human check. Use ask so the user can complete it in the browser panel."), title: `Search blocked for “${q}”` };
-        if (!r.results.length) return { ok: false, text: t("No results found."), title: `No results for “${q}”` };
-        return { ok: true, text: r.results.map((x, i) => `${i + 1}. ${x.title}\n   ${x.url}${x.snippet ? `\n   ${x.snippet}` : ''}`).join('\n'), title: `Searched the web for “${q}”` };
+        if (!r.results.length && checks) return { ok: false, text: t("The search pages want a human check. Use ask so the user can complete it in the browser panel."), title: t("Search blocked for “{0}”", q) };
+        if (!r.results.length) return { ok: false, text: t("No results found."), title: t("No results for “{0}”", q) };
+        return { ok: true, text: r.results.map((x, i) => `${i + 1}. ${x.title}\n   ${x.url}${x.snippet ? `\n   ${x.snippet}` : ''}`).join('\n'), title: t("Searched the web for “{0}”", q) };
       }
       if (action === 'open' || action === 'newtab') {
         let url = String(args.url ?? args.text ?? '').trim();
@@ -757,14 +757,14 @@ export class AgentBrowser {
           resting.set('google', Date.now() + REST);
           await sleep(500);
         }
-        if (via && WRAPPED.test(at())) return { ok: false, text: t("The search page wants a human check before it opens this result. Open another result, search again, or use ask so the user can complete it in the browser panel."), title: `${hostName(url)} did not open` };
+        if (via && WRAPPED.test(at())) return { ok: false, text: t("The search page wants a human check before it opens this result. Open another result, search again, or use ask so the user can complete it in the browser panel."), title: t("{0} did not open", hostName(url)) };
         if (via) {
           await this.settle();
           await this.consent();
         }
         if (this.failed || this.cur().view.webContents.getURL().startsWith('chrome-error:')) {
           const hint = /REFUSED/.test(this.failed) ? t(" Nothing answers at that address. If it is your own server, check that it is running.") : '';
-          return { ok: false, text: `The page did not load: ${this.failed || 'unknown error'}.${hint}`, title: `${file ? path.basename(file) : hostName(url)} did not load` };
+          return { ok: false, text: `The page did not load: ${this.failed || 'unknown error'}.${hint}`, title: t("{0} did not load", file ? path.basename(file) : hostName(url)) };
         }
         if (onThisPc(url)) await sleep(900);
         if (this.status >= 400 && !file) {
@@ -774,11 +774,11 @@ export class AgentBrowser {
             h.goBack();
             await this.settle();
           }
-          return { ok: false, text: `${url} does not exist (error ${code}). Do not guess addresses. Click a link, button or row of a page with click and its number to get further. You are back on the page before:\n\n${await this.snapshot(false)}`, title: `${hostName(url)} has no such page` };
+          return { ok: false, text: `${url} does not exist (error ${code}). Do not guess addresses. Click a link, button or row of a page with click and its number to get further. You are back on the page before:\n\n${await this.snapshot(false)}`, title: t("{0} has no such page", hostName(url)) };
         }
-        return { ok: true, text: (await this.snapshot(true, focus, 2_600, 10)) + (await this.looks(focus)), title: `Opened ${file ? path.basename(file) : hostName(this.cur().view.webContents.getURL() || url)}` };
+        return { ok: true, text: (await this.snapshot(true, focus, 2_600, 10)) + (await this.looks(focus)), title: t("Opened {0}", file ? path.basename(file) : hostName(this.cur().view.webContents.getURL() || url)) };
       }
-      if (action === 'read') return { ok: true, text: (await this.snapshot(true, this.from > 0 ? '' : focus)) + (this.from > 0 ? '' : await this.looks(focus)), title: `Read ${titleOf(this.cur()) || t("the page")}` };
+      if (action === 'read') return { ok: true, text: (await this.snapshot(true, this.from > 0 ? '' : focus)) + (this.from > 0 ? '' : await this.looks(focus)), title: t("Read {0}", titleOf(this.cur()) || t("the page")) };
       if (action === 'find') {
         const q = String(args.text ?? args.query ?? '').trim();
         if (!q) return { ok: false, text: 'find needs text.', title: t("Find") };
@@ -789,8 +789,8 @@ export class AgentBrowser {
           const refs = Array.from(document.querySelectorAll('[data-lmx-ref]')).filter((el) => ((el.getAttribute('aria-label') || '') + ' ' + (el.innerText || '') + ' ' + (el.value || '') + ' ' + (el.getAttribute('placeholder') || '')).toLowerCase().includes(ql)).slice(0, 15).map((el) => '[' + el.getAttribute('data-lmx-ref') + '] ' + (el.innerText || el.value || el.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim().slice(0, 80));
           return { lines, refs };
         })(${JSON.stringify(q)})`);
-        if (!r.lines.length && !r.refs.length) return { ok: true, text: `“${q}” does not appear on this page.`, title: `No “${q}” on the page` };
-        return { ok: true, text: `${r.lines.join('\n')}${r.refs.length ? `\n\nMatching elements:\n${r.refs.join('\n')}` : ''}`, title: `Found “${q}” · ${r.lines.length} line${r.lines.length === 1 ? '' : 's'}` };
+        if (!r.lines.length && !r.refs.length) return { ok: true, text: `“${q}” does not appear on this page.`, title: t("No “{0}” on the page", q) };
+        return { ok: true, text: `${r.lines.join('\n')}${r.refs.length ? `\n\nMatching elements:\n${r.refs.join('\n')}` : ''}`, title: t("Found “{0}” · {1} line{2}", q, r.lines.length, r.lines.length === 1 ? '' : 's') };
       }
       if (action === 'click' || action === 'rightclick' || action === 'hover') {
         const what = await this.labelOf(ref);
@@ -805,8 +805,8 @@ export class AgentBrowser {
         await this.cdp(this.cur(), "Input.insertText", { text: String(args.text ?? '') });
         const search = await this.js<boolean>(`(() => { const el = document.querySelector('[data-lmx-ref="${ref}"]'); if (!el) return false; const s = [el.type, el.getAttribute('role'), el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.name, el.id].join(' ').toLowerCase(); return /search|suche|buscar|rechercher/.test(s); })()`).catch(() => false);
         this.typed = search ? null : { ref, text: String(args.text ?? '') };
-        if (search) return { ok: true, text: `Typed into the search field [${ref}]. Text in this field only searches. It does not write or send a message. Use key with Enter to search.`, title: `Typed into ${what}` };
-        return { ok: true, text: `Typed into [${ref}]. Use key with Enter to submit, or click a button.`, title: `Typed into ${what}` };
+        if (search) return { ok: true, text: `Typed into the search field [${ref}]. Text in this field only searches. It does not write or send a message. Use key with Enter to search.`, title: t("Typed into {0}", what) };
+        return { ok: true, text: `Typed into [${ref}]. Use key with Enter to submit, or click a button.`, title: t("Typed into {0}", what) };
       }
       if (action === 'select') {
         const want = String(args.text ?? '').trim();
@@ -823,13 +823,13 @@ export class AgentBrowser {
           el.dispatchEvent(new Event('change', { bubbles: true }));
           return { ok: true, picked: o.text.trim() };
         })(${ref}, ${JSON.stringify(want)})`);
-        if (r.ok) return { ok: true, text: `Chose “${r.picked}”.`, title: `Chose “${r.picked}”` };
+        if (r.ok) return { ok: true, text: `Chose “${r.picked}”.`, title: t("Chose “{0}”", r.picked) };
         if (r.custom) {
           if (!(await this.mouse(ref, 'left'))) return this.notFound(args.ref);
           await this.settle(500);
-          return { ok: true, text: `That is a custom dropdown, so it was clicked open. Use find with “${want}” and click the matching option.\n\n${await this.snapshot(false)}`, title: `Opened dropdown ${ref}` };
+          return { ok: true, text: `That is a custom dropdown, so it was clicked open. Use find with “${want}” and click the matching option.\n\n${await this.snapshot(false)}`, title: t("Opened dropdown {0}", ref) };
         }
-        if (r.options) return { ok: false, text: `No option matches “${want}”. Options:\n${r.options.join('\n')}`, title: `No option “${want}”` };
+        if (r.options) return { ok: false, text: `No option matches “${want}”. Options:\n${r.options.join('\n')}`, title: t("No option “{0}”", want) };
         return this.notFound(args.ref);
       }
       if (action === 'key') {
@@ -846,14 +846,14 @@ export class AgentBrowser {
           }
         }
         await this.settle(700);
-        return { ok: true, text: await this.snapshot(false), title: `Pressed ${args.text ?? 'Enter'}` };
+        return { ok: true, text: await this.snapshot(false), title: t("Pressed {0}", args.text ?? 'Enter') };
       }
       if (action === 'copy') {
         const text = await this.js<string | null>(`(() => { const el = ${Number.isFinite(ref) ? `document.querySelector('[data-lmx-ref="${ref}"]')` : 'null'}; const s = el ? (el.value || el.innerText || '') : String(getSelection() || ''); return s; })()`);
         if (text === null) return this.notFound(args.ref);
         this.clip = text;
         if (this.partition === PARTITION) clipboard.writeText(text);
-        return { ok: true, text: text.slice(0, 4000) || '(nothing to copy)', title: `Copied ${text.length} characters from the page` };
+        return { ok: true, text: text.slice(0, 4000) || '(nothing to copy)', title: t("Copied {0} characters from the page", text.length) };
       }
       if (action === 'scroll') {
         const up = /up/i.test(String(args.text ?? ''));
@@ -880,7 +880,7 @@ export class AgentBrowser {
         this.lastDownload = null;
         if (!saved) return { ok: false, text: t("The download did not finish."), title: t("Download failed") };
         const size = fs.statSync(saved).size;
-        return { ok: true, text: `Saved to ${saved} (${(size / 1024).toFixed(0)} KB).`, title: `Downloaded ${path.basename(saved)}`, path: saved };
+        return { ok: true, text: `Saved to ${saved} (${(size / 1024).toFixed(0)} KB).`, title: t("Downloaded {0}", path.basename(saved)), path: saved };
       }
       if (action === 'upload') {
         const p = String(args.path ?? '').trim();
@@ -892,21 +892,21 @@ export class AgentBrowser {
         if (!q?.nodeId) return this.notFound(args.ref);
         await this.cdp(tb, "DOM.setFileInputFiles", { files: [full], nodeId: q.nodeId });
         await this.settle(400);
-        return { ok: true, text: `Attached ${path.basename(full)}. Click the page's submit or upload button next if there is one.`, title: `Attached ${path.basename(full)}` };
+        return { ok: true, text: `Attached ${path.basename(full)}. Click the page's submit or upload button next if there is one.`, title: t("Attached {0}", path.basename(full)) };
       }
       if (action === 'tabs') {
         const s = this.state();
-        return { ok: true, text: s.tabs.map((t, i) => `${i}${i === s.active ? ' (active)' : ''}: ${t.title} · ${t.url}`).join('\n') || t("(no tabs)"), title: `Checked tabs · ${s.tabs.length} open` };
+        return { ok: true, text: s.tabs.map((t, i) => `${i}${i === s.active ? ' (active)' : ''}: ${t.title} · ${t.url}`).join('\n') || t("(no tabs)"), title: t("Checked tabs · {0} open", s.tabs.length) };
       }
       if (action === 'tab' || action === 'close') {
         const i = Number(args.index ?? args.ref);
         if (!this.tabs[i]) return { ok: false, text: `There is no tab ${args.index}.`, title: t("No such tab") };
         if (action === 'tab') {
           this.switchTo(i);
-          return { ok: true, text: await this.snapshot(false), title: `Switched to ${titleOf(this.cur()) || `tab ${i}`}` };
+          return { ok: true, text: await this.snapshot(false), title: t("Switched to {0}", titleOf(this.cur()) || t("tab {0}", i)) };
         }
         this.closeTab(i);
-        return { ok: true, text: `Closed tab ${i}.`, title: `Closed a tab` };
+        return { ok: true, text: `Closed tab ${i}.`, title: t("Closed a tab") };
       }
       return { ok: false, text: `The browser has no action "${action}". It can search, open, newtab, read, find, click, type, select, key, scroll, back, download, upload and handle tabs. To make a page, save it as a file with the write tool, then show it with action open and url set to the path of that file.`, title: t("Unknown action") };
     } catch (e) {

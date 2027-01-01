@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 export interface HubHit {
   repo: string;
   downloads: number;
@@ -355,7 +357,7 @@ export function request<T = any>(
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       off();
-      reject(new Error('The engine did not answer in time.'));
+      reject(new Error(t("The engine did not answer in time.")));
     }, timeoutMs);
     const off = on((m) => {
       if (!m || m.id !== id) return;
@@ -375,7 +377,7 @@ export function request<T = any>(
       if (!ok) {
         clearTimeout(timer);
         off();
-        reject(new Error('The engine is not running.'));
+        reject(new Error(t("The engine is not running.")));
       }
     });
   });

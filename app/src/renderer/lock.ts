@@ -83,7 +83,7 @@ export function lockScreen(root: HTMLElement, max: number, fails: number): Promi
     const left = max - fails;
     const pad = pinPad({
       title: t("LocalMaxxer is locked"),
-      sub: left < max ? `${left} ${left === 1 ? 'try' : 'tries'} left before everything on this ${PC} is erased.` : t("Enter your PIN to open your chats and bots."),
+      sub: left < max ? t("{0} {1} left before everything on this {2} is erased.", left, left === 1 ? 'try' : 'tries', PC) : t("Enter your PIN to open your chats and bots."),
       onSubmit: async (pin) => {
         const r = await window.lmx.unlock(pin);
         if (r.ok) {
@@ -96,7 +96,7 @@ export function lockScreen(root: HTMLElement, max: number, fails: number): Promi
           root.replaceChildren(h('div', { class: 'lock-screen' }, h('div', { class: 'pin' }, h('div', { class: 'pin-title' }, t("Erasing everything")), h('div', { class: 'pin-sub' }, t("Too many wrong PINs. LocalMaxxer is deleting its models, chats and caches, then it restarts fresh.")), h('span', { class: 'spinner-sm' }))));
           return null;
         }
-        return `Wrong PIN. ${r.left} ${r.left === 1 ? 'try' : 'tries'} left before everything is erased.`;
+        return t("Wrong PIN. {0} {1} left before everything is erased.", r.left, r.left === 1 ? 'try' : 'tries');
       },
     });
     root.replaceChildren(h('div', { class: 'lock-screen' }, h('div', { class: 'lock-logo' }, logo(44)), pad.el));
@@ -203,7 +203,7 @@ export function confirmPanic(): Promise<boolean> {
       h('div', { class: 'modal-body panic-body' },
         h('div', { class: 'panic-ic' }, icon('alert', 22)),
         h('div', { class: 'pin-title' }, t("Erase everything?")),
-        h('div', { class: 'panic-text' }, `This deletes all downloaded models, every chat and job, the agent browser profile with its logins, your settings and all caches from this ${PC}. LocalMaxxer then restarts like new. Files made by AI models in your folders stay. This cannot be undone.`),
+        h('div', { class: 'panic-text' }, t("This deletes all downloaded models, every chat and job, the agent browser profile with its logins, your settings and all caches from this {0}. LocalMaxxer then restarts like new. Files made by AI models in your folders stay. This cannot be undone.", PC)),
         btn,
       ),
       () => {

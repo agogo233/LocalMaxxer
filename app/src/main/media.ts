@@ -97,7 +97,7 @@ export async function openMedia(repo: string, media: 'image' | 'video'): Promise
     groups.set(stem, [...(groups.get(stem) ?? []), f]);
   }
   const all = [...groups.entries()].map(([stem, files]) => ({ stem, files, bytes: files.reduce((n, f) => n + f.bytes, 0) })).sort((a, b) => a.bytes - b.bytes);
-  if (!all.length) throw new Error(`This page holds no ${media} model file that runs here (GGUF).`);
+  if (!all.length) throw new Error(t("This page holds no {0} model file that runs here (GGUF).", media));
   const family = familyOf(await shapesOf(repo, listing.sha, all[0].files[0].path));
   const home = family?.home ?? (media === 'image' ? IMAGE_HOME : VIDEO_HOME);
   const key = repo.replace('/', '--').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 70);

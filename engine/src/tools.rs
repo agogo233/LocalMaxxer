@@ -40,18 +40,19 @@ pub struct ToolOut {
     pub path: Option<String>,
     pub added: usize,
     pub removed: usize,
+    pub made: Option<String>,
 }
 
 impl ToolOut {
     pub fn ok(title: String, model: String, detail: String) -> ToolOut {
-        ToolOut { ok: true, model, title, detail, path: None, added: 0, removed: 0 }
+        ToolOut { ok: true, model, title, detail, path: None, added: 0, removed: 0, made: None }
     }
     pub fn err(title: impl Into<String>, msg: impl Into<String>) -> ToolOut {
         let m = msg.into();
-        ToolOut { ok: false, model: format!("Error: {m}"), title: title.into(), detail: m, path: None, added: 0, removed: 0 }
+        ToolOut { ok: false, model: format!("Error: {m}"), title: title.into(), detail: m, path: None, added: 0, removed: 0, made: None }
     }
     pub fn denied(name: &str) -> ToolOut {
-        ToolOut { ok: false, model: "The user declined this action. Do not try it again; ask the user what to do instead or continue another way.".into(), title: format!("{name} was declined"), detail: String::new(), path: None, added: 0, removed: 0 }
+        ToolOut { ok: false, model: "The user declined this action. Do not try it again; ask the user what to do instead or continue another way.".into(), title: format!("{name} was declined"), detail: String::new(), path: None, added: 0, removed: 0, made: None }
     }
 }
 

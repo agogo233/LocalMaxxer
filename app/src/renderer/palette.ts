@@ -1,4 +1,5 @@
 import { h, icon } from './dom.js';
+import { t } from './i18n.js';
 
 export interface PaletteItem {
   group: string;
@@ -16,11 +17,11 @@ function mark(text: string, q: string): (Node | string)[] {
   return [text.slice(0, i), h('mark', null, text.slice(i, i + q.length)), text.slice(i + q.length)];
 }
 
-export function openPalette(items: (q: string) => PaletteItem[], placeholder = 'Search chats, bots and cycles'): void {
+export function openPalette(items: (q: string) => PaletteItem[], placeholder = t("Search chats, bots and cycles")): void {
   if (document.querySelector('.pal-back')) return;
   const input = h('input', { class: 'pal-input', type: 'text', placeholder, spellcheck: 'false' }) as HTMLInputElement;
   const list = h('div', { class: 'pal-list', role: 'listbox' });
-  const back = h('div', { class: 'pal-back' }, h('div', { class: 'pal', role: 'dialog', 'aria-label': 'Search' },
+  const back = h('div', { class: 'pal-back' }, h('div', { class: 'pal', role: 'dialog', 'aria-label': t("Search") },
     h('div', { class: 'pal-head' }, icon('search', 17), input, h('kbd', { class: 'pal-kbd' }, 'Esc')),
     list,
   ));
@@ -36,7 +37,7 @@ export function openPalette(items: (q: string) => PaletteItem[], placeholder = '
     shown = items(q);
     sel = Math.min(sel, Math.max(0, shown.length - 1));
     if (!shown.length) {
-      list.replaceChildren(h('div', { class: 'pal-empty' }, q ? `Nothing matches “${q}”` : 'Nothing here yet'));
+      list.replaceChildren(h('div', { class: 'pal-empty' }, q ? t("Nothing matches “{0}”", q) : t("Nothing here yet")));
       return;
     }
     const out: HTMLElement[] = [];

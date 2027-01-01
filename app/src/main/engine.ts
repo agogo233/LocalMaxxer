@@ -2,6 +2,7 @@ import { spawn, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { t } from './i18n';
 
 const MAX_FRAME = 16 * 1024 * 1024;
 
@@ -59,7 +60,7 @@ export class EngineProcess extends EventEmitter {
 
   start(): void {
     if (!fs.existsSync(this.exe)) {
-      this.emit('status', { running: false, error: `Engine not found at ${this.exe}. Build it with tools\\dev.ps1.` });
+      this.emit('status', { running: false, error: t("Engine not found at {0}. Build it with tools\\dev.ps1.", this.exe) });
       return;
     }
     this.stopping = false;
@@ -90,7 +91,7 @@ export class EngineProcess extends EventEmitter {
         this.plain = true;
         this.emit('log', 'could not start the engine through systemd; starting it directly');
       }
-      this.emit('status', { running: false, error: this.stopping ? null : `Engine exited (code ${code})` });
+      this.emit('status', { running: false, error: this.stopping ? null : t("Engine exited (code {0})", code) });
       if (!this.stopping && this.restarts < 5) {
         this.restarts += 1;
         setTimeout(() => this.start(), 400 * this.restarts);

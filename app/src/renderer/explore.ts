@@ -53,7 +53,7 @@ function backFor(img: HTMLImageElement): string {
 
 const faces = new Map<string, Promise<string | null>>();
 export function faceOf(maker: string, size = 34): HTMLElement {
-  if (!maker) return h('span', { class: t("mf own"), style: { '--mf': `${size}px` } }, icon('box', Math.round(size * 0.5)));
+  if (!maker) return h('span', { class: 'mf own', style: { '--mf': `${size}px` } }, icon('box', Math.round(size * 0.5)));
   const el = h('span', { class: 'mf', style: { '--mf': `${size}px` } }, (maker[0] ?? '?').toUpperCase());
   let p = faces.get(maker);
   if (!p) {
@@ -150,7 +150,7 @@ export function createExplore(deps: ExploreDeps) {
   }
 
   function detail(repo: string, pick?: string, media?: 'image' | 'video'): HTMLElement {
-    const box = h('div', { class: 'ex-detail' }, h('div', { class: 'ex-wait' }, h('span', { class: 'spinner-sm' }), `Checking how it runs on this ${PC}`));
+    const box = h('div', { class: 'ex-detail' }, h('div', { class: 'ex-wait' }, h('span', { class: 'spinner-sm' }), t("Checking how it runs on this {0}", PC)));
     void window.lmx.openRepo(repo, media).then((r) => {
       if (!r || 'error' in r) {
         box.replaceChildren(h('div', { class: 'ex-no' }, icon('alert', 15), r?.error ?? t("This model could not be checked. Try again.")));
@@ -200,8 +200,8 @@ export function createExplore(deps: ExploreDeps) {
       const tight = !!info.media && v.bytes / 1e9 + 1.4 > room;
       return h('div', { class: `ex-ver ${main ? 'main' : ''} ${v.place}` },
         h('div', { class: 'ex-ver-text' },
-          h('div', { class: 'ex-ver-name' }, h('b', null, bitWord(v)), h('span', null, v.quant), main ? h('span', { class: 'badge accent' }, want ? t("From your link") : `Best for this ${PC}`) : null),
-          h('div', { class: 'ex-ver-sub', title: extra ? `The ${gb(extra)} are shared by all ${info.media} models and downloaded once` : info.media ? '' : tip }, h('span', null, extra ? `${gb(v.bytes)} + ${gb(extra)} once` : gb(v.bytes)), ...(info.media ? (tight ? [h('span', { class: 'ex-dot' }), h('span', null, PLACE.both[0])] : []) : [h('span', { class: 'ex-dot' }), h('span', { class: 'ex-speed' }, `about ${speed(v)}`), h('span', { class: 'ex-dot' }), h('span', null, place)])),
+          h('div', { class: 'ex-ver-name' }, h('b', null, bitWord(v)), h('span', null, v.quant), main ? h('span', { class: 'badge accent' }, want ? t("From your link") : t("Best for this {0}", PC)) : null),
+          h('div', { class: 'ex-ver-sub', title: extra ? t("The {0} are shared by all {1} models and downloaded once", gb(extra), info.media) : info.media ? '' : tip }, h('span', null, extra ? t("{0} + {1} once", gb(v.bytes), gb(extra)) : gb(v.bytes)), ...(info.media ? (tight ? [h('span', { class: 'ex-dot' }), h('span', null, PLACE.both[0])] : []) : [h('span', { class: 'ex-dot' }), h('span', { class: 'ex-speed' }, t("about {0}", speed(v))), h('span', { class: 'ex-dot' }), h('span', null, place)])),
         ),
         action(v, main),
       );
@@ -213,8 +213,8 @@ export function createExplore(deps: ExploreDeps) {
           const on = more.classList.toggle('hidden') === false;
           if (on && !more.childElementCount) more.append(...rest.map((v) => cell(v, false)));
           btn!.setAttribute('aria-expanded', String(on));
-          btn!.querySelector('span')!.textContent = on ? t("Fewer versions") : `${rest.length} more ${rest.length === 1 ? 'version' : 'versions'}`;
-        } }, h('span', null, `${rest.length} more ${rest.length === 1 ? 'version' : 'versions'}`), icon('chevron', 14))
+          btn!.querySelector('span')!.textContent = on ? t("Fewer versions") : t("{0} more {1}", rest.length, rest.length === 1 ? "version" : "versions");
+        } }, h('span', null, t("{0} more {1}", rest.length, rest.length === 1 ? "version" : "versions")), icon('chevron', 14))
       : null;
     return [facts, cell(first, true), ...(btn ? [btn, more] : [])];
   }
@@ -239,7 +239,7 @@ export function createExplore(deps: ExploreDeps) {
       faceOf(f.maker),
       h('span', { class: 'ex-main' },
         h('span', { class: 'ex-name' }, h('span', { class: 'ex-title' }, f.name), f.media ? mediaTag(f.media) : kindTag(f.moe), f.params ? h('span', { class: 'ex-size' }, sized(f.name, f.params)) : null, f.sees ? h('span', { class: 'ex-eye', 'data-tip': t("Understands pictures"), 'aria-label': t("Understands pictures") }, icon('eye', 14)) : null, f.free ? h('span', { class: 'ex-free' }, t("Uncensored")) : null, here ? h('span', { class: 'badge accent' }, t("Installed")) : null),
-        h('span', { class: 'ex-sub' }, h('span', null, f.by), h('span', { class: 'ex-dot' }), h('span', { title: t("Downloads in the last 30 days") }, icon('download', 12), count(f.downloads)), f.likes ? h('span', { class: 'ex-dot' }) : null, f.likes ? h('span', null, `${count(f.likes)} likes`) : null),
+        h('span', { class: 'ex-sub' }, h('span', null, f.by), h('span', { class: 'ex-dot' }), h('span', { title: t("Downloads in the last 30 days") }, icon('download', 12), count(f.downloads)), f.likes ? h('span', { class: 'ex-dot' }) : null, f.likes ? h('span', null, t("{0} likes", count(f.likes))) : null),
       ),
       h('span', { class: 'ex-chev' }, icon('chevron', 16)),
     );
@@ -257,7 +257,7 @@ export function createExplore(deps: ExploreDeps) {
       return;
     }
     if (!hits && busy) {
-      list.replaceChildren(...Array.from({ length: 6 }, () => h('div', { class: 'card ex-item ghost' }, h('div', { class: 'ex-row' }, h('span', { class: 'mf' }), h('span', { class: 'ex-main' }, h('span', { class: t("gh a") }), h('span', { class: 'gh b' }))))));
+      list.replaceChildren(...Array.from({ length: 6 }, () => h('div', { class: 'card ex-item ghost' }, h('div', { class: 'ex-row' }, h('span', { class: 'mf' }), h('span', { class: 'ex-main' }, h('span', { class: 'gh a' }), h('span', { class: 'gh b' }))))));
       return;
     }
     if (error) {

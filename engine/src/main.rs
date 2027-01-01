@@ -895,7 +895,7 @@ fn handle(msg: Json, state: &Shared) {
             let Some(call) = msg.str_of("call").map(str::to_string) else { return };
             let am = match typ.as_str() {
                 "tool_decision" => runtime::AgentMsg::Decision { call, allow: msg.bool_of("allow").unwrap_or(false), always: msg.bool_of("always").unwrap_or(false) },
-                "tool_output" => runtime::AgentMsg::Output { call, ok: msg.bool_of("ok").unwrap_or(false), text: msg.str_of("text").unwrap_or("").to_string(), title: msg.str_of("title").map(str::to_string), model: msg.str_of("model").map(str::to_string), path: msg.str_of("path").map(str::to_string), added: msg.num_of("added").unwrap_or(0.0) as usize, removed: msg.num_of("removed").unwrap_or(0.0) as usize, shots: runtime::shots_of(msg.get("shots")) },
+                "tool_output" => runtime::AgentMsg::Output { call, ok: msg.bool_of("ok").unwrap_or(false), text: msg.str_of("text").unwrap_or("").to_string(), title: msg.str_of("title").map(str::to_string), model: msg.str_of("model").map(str::to_string), path: msg.str_of("path").map(str::to_string), added: msg.num_of("added").unwrap_or(0.0) as usize, removed: msg.num_of("removed").unwrap_or(0.0) as usize, shots: runtime::shots_of(msg.get("shots")), made: msg.str_of("made").map(str::to_string) },
                 _ => runtime::AgentMsg::Answer { call, text: msg.str_of("text").unwrap_or("").to_string() },
             };
             if let Some(tx) = id.as_deref().and_then(|i| lock(state).agents.get(i).cloned()) {

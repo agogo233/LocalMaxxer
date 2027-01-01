@@ -1,5 +1,6 @@
 import { Job, Schedule } from './jobs.js';
 import { Look, PLAIN, asLook } from './botface.js';
+import { t } from './i18n.js';
 
 export interface Bot extends Job {
   label?: string;
@@ -52,7 +53,7 @@ export function upgrade(j: Job | Bot): Bot {
 }
 
 export function newCycle(id: string, others: Cycle[]): Cycle {
-  return { id, name: others.length ? `Cycle ${others.length + 1}` : 'My cycle', steps: [], schedule: { kind: 'manual' }, enabled: true, created: Date.now(), count: 0 };
+  return { id, name: others.length ? t("Cycle {0}", others.length + 1) : t("My cycle"), steps: [], schedule: { kind: 'manual' }, enabled: true, created: Date.now(), count: 0 };
 }
 
 const ASKS = /^\W*QUESTION:\s*/im;

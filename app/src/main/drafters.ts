@@ -4,6 +4,7 @@ import { MUSE_DRAFT, NANO_DRAFT } from './downloads';
 import type { VariantSpec } from './downloads';
 import { getJson } from './finder';
 import type { Forecast } from './finder';
+import { t } from './i18n';
 import { drafterOf, repoListing } from './hub';
 import type { RepoListing } from './hub';
 
@@ -51,7 +52,7 @@ async function plainFiles(model: string, l: RepoListing): Promise<VariantSpec | 
   const turn = c.rope_scaling?.rope_type ?? c.rope_scaling?.type ?? 'default';
   if (!d || (d.block_size ?? c.block_size ?? 16) > 16 || (d.conv_kernel_size ?? 2) !== 2 || (d.tap_mode ?? 'readout') !== 'readout' || !['default', 'yarn'].includes(turn)) return null;
   const config = { path: 'config.json', bytes: raw.length, sha256: createHash('sha256').update(raw).digest('hex') };
-  return { model, id: 'turbo', drafter: true, label: 'Turbo drafter', note: `${(f.bytes / 1e9).toFixed(1)} GB`, repo: l.repo, revision: l.sha, dir: 'turbo', files: [config, f] };
+  return { model, id: 'turbo', drafter: true, label: t("Turbo drafter"), note: t("{0} GB", (f.bytes / 1e9).toFixed(1)), repo: l.repo, revision: l.sha, dir: 'turbo', files: [config, f] };
 }
 
 const rank = (h: Hit): number => (/dflash[-_]?2/i.test(h.id) ? 4 : 0) + (/gguf/i.test(h.id) ? 2 : 0) + (MAKERS.has(h.id.split('/')[0]) ? 1 : 0);

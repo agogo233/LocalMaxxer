@@ -77,7 +77,7 @@ export async function getJson<T>(url: string): Promise<T> {
   if (r.status === 401 || r.status === 404) throw new Error(t("This model was not found on Hugging Face. It may be private or removed."));
   if (r.status === 403) throw new Error(t("This model asks for an account on Hugging Face, so it cannot be downloaded here."));
   if (r.status === 429) throw new Error(t("Hugging Face asks to slow down. Try again in a few minutes."));
-  if (!r.ok) throw new Error(`Hugging Face answered with an error (${r.status}). Try again in a moment.`);
+  if (!r.ok) throw new Error(t("Hugging Face answered with an error ({0}). Try again in a moment.", r.status));
   return (await r.json()) as T;
 }
 
@@ -276,7 +276,7 @@ async function head(repo: string, sha: string, file: string, bytes: number, to: 
   const url = `${HUB}/${repo}/resolve/${sha}/${file.split('/').map(encodeURIComponent).join('/')}`;
   const r = await net.fetch(url, { headers: { ...AGENT, Range: `bytes=0-${bytes - 1}` }, credentials: 'omit' });
   if (r.status === 401 || r.status === 403) throw new Error(t("This model asks for an account on Hugging Face, so it cannot be downloaded here."));
-  if (!r.ok) throw new Error(`Hugging Face answered with an error (${r.status}). Try again in a moment.`);
+  if (!r.ok) throw new Error(t("Hugging Face answered with an error ({0}). Try again in a moment.", r.status));
   await fsp.writeFile(to, Buffer.from(await r.arrayBuffer()));
 }
 

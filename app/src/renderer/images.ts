@@ -288,7 +288,7 @@ export function createImageView(deps: ImageDeps) {
       const frac = total ? done / total : 0;
       const gbs = (n: number) => `${(n / 1e9).toFixed(1)} GB`;
       const left = speed > 0 ? Math.max(0, (total - done) / speed) : 0;
-      const mins = left >= 60 ? `about ${Math.ceil(left / 60)} min left` : left > 0 ? t("less than a minute left") : '';
+      const mins = left >= 60 ? t("about {0} min left", Math.ceil(left / 60)) : left > 0 ? t("less than a minute left") : '';
       const next = `${v}|${live}|${err}|${started}|${Math.round(frac * 400)}|${Math.round(speed / 1e5)}`;
       if (next === sig) return;
       sig = next;
@@ -299,13 +299,13 @@ export function createImageView(deps: ImageDeps) {
       append(card, [
         h('div', { class: 'iv-dl-ic' }, icon('image', 22)),
         h('div', { class: 'dl-title' }, live ? t("Downloading the image model") : started && !err ? t("Download paused") : t("Download the image model to start")),
-        h('div', { class: 'dl-sub' }, `${imageName()}, ${imageKind(v)?.bits ?? ''}, ${gbs(total)}. Saved on this ${PC}.`),
+        h('div', { class: 'dl-sub' }, t("{0}, {1}, {2}. Saved on this {3}.", imageName(), imageKind(v)?.bits ?? '', gbs(total), PC)),
         (started && !full) || live ? h('div', { class: 'iv-dl-bar' }, h('div', { class: 'iv-dl-fill', style: { width: `${(frac * 100).toFixed(1)}%` } })) : null,
-        started || live ? h('div', { class: 'iv-dl-meta' }, [`${gbs(done)} of ${gbs(total)}`, live && speed > 0 ? `${(speed / 1e6).toFixed(1)} MB/s` : '', live ? mins : ''].filter(Boolean).join(' · ')) : null,
+        started || live ? h('div', { class: 'iv-dl-meta' }, [t("{0} of {1}", gbs(done), gbs(total)), live && speed > 0 ? t("{0} MB/s", (speed / 1e6).toFixed(1)) : '', live ? mins : ''].filter(Boolean).join(' · ')) : null,
         err ? h('div', { class: 'iv-dl-err' }, err) : null,
         live
-          ? h('button', { class: 'btn btn-ghost iv-dl-btn', type: 'button', onclick: pause }, icon('pause', 15), 'Pause')
-          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startImageDownload(v) }, icon(err ? 'retry' : 'download', 15), err ? t("Try again") : started ? t("Resume download") : `Download · ${gbs(total)}`),
+          ? h('button', { class: 'btn btn-ghost iv-dl-btn', type: 'button', onclick: pause }, icon('pause', 15), t("Pause"))
+          : h('button', { class: 'btn btn-primary iv-dl-btn', type: 'button', onclick: () => startImageDownload(v) }, icon(err ? 'retry' : 'download', 15), err ? t("Try again") : started ? t("Resume download") : t("Download · {0}", gbs(total))),
       ]);
     });
     return card;
@@ -380,7 +380,7 @@ export function createImageView(deps: ImageDeps) {
     wait.arc.setAttribute('stroke-dasharray', `${(Math.max(0.01, p) * RING).toFixed(1)} ${RING.toFixed(1)}`);
     wait.pct.textContent = `${Math.round(p * 100)}%`;
     wait.stage.textContent = STAGE[r.stage] ?? t("Starting");
-    wait.time.textContent = left !== null ? `${clock(secs)} so far · about ${clock(Math.max(1, left))} left` : `${clock(secs)} so far`;
+    wait.time.textContent = left !== null ? t("{0} so far · about {1} left", clock(secs), clock(Math.max(1, left))) : t("{0} so far", clock(secs));
     wait.edge.style.setProperty('width', `${(p * 100).toFixed(1)}%`);
     return wait.root;
   }
@@ -407,7 +407,7 @@ export function createImageView(deps: ImageDeps) {
         h('div', { class: 'iv-empty' },
           logo(48),
           h('h1', { class: 'greet' }, t("What should we draw?")),
-          h('p', { class: 'sub' }, deps.chatBusy() ? t("The chat is busy. Images start when it is free.") : run ? t("Another picture is being made. You can describe the next one.") : `${imageName()} running privately on your ${PC}`),
+          h('p', { class: 'sub' }, deps.chatBusy() ? t("The chat is busy. Images start when it is free.") : run ? t("Another picture is being made. You can describe the next one.") : t("{0} running privately on your {1}", imageName(), PC)),
         ),
       );
       return;
